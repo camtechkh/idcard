@@ -1,0 +1,533 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { nanoid } from "nanoid";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Braces,
+  Circle,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  ImagePlus,
+  Loader2,
+  Lock,
+  Minus,
+  QrCode,
+  Redo2,
+  Save,
+  Smile,
+  Square,
+  Type,
+  Undo2,
+  Unlock,
+  UserSquare,
+  ZoomIn,
+  ZoomOut,
+  Building2,
+  Magnet,
+  Trash2,
+} from "lucide-react";
+import { saveTemplate } from "@/app/actions/templates";
+import { uploadFile } from "@/components/image-upload";
+import { CARD_FIELDS, employeeToCardData, SAMPLE_DATA, type CompanyInfo, type EmployeeDTO } from "@/lib/card/fields";
+import { ensureFonts } from "@/lib/card/fonts";
+import { renderSide } from "@/lib/card/render";
+import { CARD_SIZES, designFonts } from "@/lib/card/starters";
+import { mmToPx, type CardBackground, type CardDesign, type CardElement, type SideKey } from "@/lib/card/types";
+import { cn } from "@/lib/utils";
+import { DesignCanvas } from "./canvas";
+import { BackgroundProperties, ElementProperties, Section } from "./properties";
+import { useHistory } from "./use-history";
+
+interface Props {
+  template: { id: string; name: string; widthMm: number; heightMm: number; design: CardDesign };
+  employees: EmployeeDTO[];
+  company: CompanyInfo;
+}
+
+const base = { rotation: 0, opacity: 1 };
+
+export function Designer({ template, employees, company }: Props) {
+  const history = useHistory<CardDesign>(template.design);
+  const design = history.value;
+  const [name, setName] = useState(template.name);
+  const [sizeMm, setSizeMm] = useState({ w: template.widthMm, h: template.heightMm });
+  const [sideKey, setSideKey] = useState<SideKey>("front");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null); // null → fit
+  const [previewId, setPreviewId] = useState<string>("sample");
+  const [rawText, setRawText] = useState(false);
+  const [snap, setSnap] = useState(true);
+  const [panel, setPanel] = useState<"props" | "layers">("props");
+  const [saving, startSave] = useTransition();
+  const [savedDesign, setSavedDesign] = useState<CardDesign>(template.design);
+  const [savedName, setSavedName] = useState(template.name);
+  const [message, setMessage] = useState("");
+  const [fontsReady, setFontsReady] = useState(0);
+  const clipboard = useRef<CardElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [wrapSize, setWrapSize] = useState({ w: 800, h: 600 });
+  const imgInput = useRef<HTMLInputElement>(null);
+
+  const side = design[sideKey];
+  const selected = side.elements.find((e) => e.id === selectedId) ?? null;
+  const dirty = design !== savedDesign || name !== savedName;
+
+  // ---- preview data ----
+  const data = useMemo(() => {
+    const emp = employees.find((e) => e.id === previewId);
+    if (emp) return employeeToCardData(emp, company);
+    return {
+      ...SAMPLE_DATA,
+      fields: { ...SAMPLE_DATA.fields, companyName: company.companyName, companyNameKh: company.companyNameKh },
+      logoUrl: company.logoUrl,
+    };
+  }, [previewId, employees, company]);
+
+  // ---- fonts: re-render once fonts used by the design are loaded ----
+  const fontKey = designFonts(design).sort().join("|");
+  useEffect(() => {
+    ensureFonts(fontKey.split("|").filter(Boolean)).then(() => setFontsReady((n) => n + 1));
+  }, [fontKey]);
+
+  // ---- fit-to-screen ----
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWrapSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const fitScale = Math.min((wrapSize.w - 80) / design.width, (wrapSize.h - 80) / design.height, 1.2);
+  const scale = zoom ?? Math.max(0.1, fitScale);
+
+  // ---- mutations ----
+  const updateSide = useCallback(
+    (fn: (s: CardDesign[SideKey]) => CardDesign[SideKey], commit = true) => {
+      history.set((d) => ({ ...d, [sideKey]: fn(d[sideKey]) }), commit);
+    },
+    [history, sideKey],
+  );
+
+  const updateElement = useCallback(
+    (id: string, patch: Partial<CardElement>, commit = true) => {
+      updateSide((s) => ({ ...s, elements: s.elements.map((e) => (e.id === id ? ({ ...e, ...patch } as CardElement) : e)) }), commit);
+    },
+    [updateSide],
+  );
+
+  const updateBackground = (patch: Partial<CardBackground>, commit = true) =>
+    updateSide((s) => ({ ...s, background: { ...s.background, ...patch } }), commit);
+
+  function addElement(el: Omit<CardElement, "id" | "rotation" | "opacity"> & Partial<CardElement>) {
+    const full = { ...base, id: nanoid(8), ...el } as CardElement;
+    updateSide((s) => ({ ...s, elements: [...s.elements, full] }));
+    setSelectedId(full.id);
+    setPanel("props");
+  }
+
+  const center = (w: number, h: number) => ({ x: Math.round((design.width - w) / 2), y: Math.round((design.height - h) / 2), width: w, height: h });
+
+  function addText(text = "អត្ថបទថ្មី / New text") {
+    addElement({
+      type: "text",
+      ...center(500, 70),
+      text,
+      fontFamily: "Kantumruy Pro",
+      fontSize: 36,
+      fontStyle: "normal",
+      fill: "#111827",
+      align: "left",
+      verticalAlign: "middle",
+      lineHeight: 1.2,
+      letterSpacing: 0,
+    } as CardElement);
+  }
+
+  const deleteSelected = useCallback(() => {
+    if (!selectedId) return;
+    updateSide((s) => ({ ...s, elements: s.elements.filter((e) => e.id !== selectedId) }));
+    setSelectedId(null);
+  }, [selectedId, updateSide]);
+
+  const duplicate = useCallback(
+    (el: CardElement | null) => {
+      if (!el) return;
+      const copy = { ...el, id: nanoid(8), x: el.x + 20, y: el.y + 20, locked: false } as CardElement;
+      updateSide((s) => ({ ...s, elements: [...s.elements, copy] }));
+      setSelectedId(copy.id);
+    },
+    [updateSide],
+  );
+
+  function move(id: string, dir: -1 | 1) {
+    updateSide((s) => {
+      const i = s.elements.findIndex((e) => e.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= s.elements.length) return s;
+      const els = [...s.elements];
+      [els[i], els[j]] = [els[j], els[i]];
+      return { ...s, elements: els };
+    });
+  }
+
+  function changeSize(wMm: number, hMm: number) {
+    setSizeMm({ w: wMm, h: hMm });
+    history.set((d) => ({ ...d, width: mmToPx(wMm), height: mmToPx(hMm) }));
+  }
+
+  async function addUploadedImage(file?: File) {
+    if (!file) return;
+    try {
+      const url = await uploadFile(file, "assets");
+      addElement({ type: "image", binding: "none", src: url, fit: "contain", cornerRadius: 0, ...center(300, 300) } as CardElement);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  }
+
+  // ---- save ----
+  const save = useCallback(() => {
+    startSave(async () => {
+      try {
+        const thumbnail = await renderSide(design, "front", data, {
+          pixelRatio: 420 / Math.max(design.width, design.height),
+          mimeType: "image/jpeg",
+          quality: 0.8,
+        });
+        await saveTemplate(template.id, { name, design, thumbnail, widthMm: sizeMm.w, heightMm: sizeMm.h });
+        setSavedDesign(design);
+        setSavedName(name);
+        setMessage("បានរក្សាទុក ✓");
+      } catch (e) {
+        setMessage(`រក្សាទុកមិនបាន: ${(e as Error).message}`);
+      }
+      setTimeout(() => setMessage(""), 2500);
+    });
+  }, [design, data, name, sizeMm, template.id]);
+
+  // ---- keyboard ----
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable]")) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) history.redo();
+        else history.undo();
+      } else if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        history.redo();
+      } else if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        save();
+      } else if (mod && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        duplicate(selected);
+      } else if (mod && e.key.toLowerCase() === "c" && selected) {
+        clipboard.current = selected;
+      } else if (mod && e.key.toLowerCase() === "v" && clipboard.current) {
+        duplicate(clipboard.current);
+      } else if ((e.key === "Delete" || e.key === "Backspace") && selected) {
+        e.preventDefault();
+        deleteSelected();
+      } else if (e.key === "Escape") {
+        setSelectedId(null);
+      } else if (selected && !selected.locked && e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        updateElement(selected.id, { x: selected.x + dx, y: selected.y + dy });
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [history, save, duplicate, deleteSelected, selected, updateElement]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const sizeKey = CARD_SIZES.find((c) => c.widthMm === sizeMm.w && c.heightMm === sizeMm.h)?.key ?? "custom";
+
+  const tool = "flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] text-slate-600 hover:bg-slate-100";
+
+  return (
+    <div className="flex h-screen flex-col bg-slate-100">
+      {/* ---------- top bar ---------- */}
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
+        <Link href="/templates" className="rounded-md p-2 hover:bg-slate-100" title="ត្រឡប់ក្រោយ">
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-64 rounded-md border border-transparent px-2 py-1 font-semibold outline-none hover:border-slate-200 focus:border-brand"
+        />
+        {dirty && <span className="text-xs text-amber-600">● មិនទាន់រក្សាទុក</span>}
+        <div className="mx-2 h-6 w-px bg-slate-200" />
+        <button className="rounded-md p-2 hover:bg-slate-100 disabled:opacity-30" disabled={!history.canUndo} onClick={history.undo} title="Undo (Ctrl+Z)">
+          <Undo2 className="h-4 w-4" />
+        </button>
+        <button className="rounded-md p-2 hover:bg-slate-100 disabled:opacity-30" disabled={!history.canRedo} onClick={history.redo} title="Redo (Ctrl+Y)">
+          <Redo2 className="h-4 w-4" />
+        </button>
+        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          {(["front", "back"] as const).map((k) => (
+            <button
+              key={k}
+              onClick={() => {
+                setSideKey(k);
+                setSelectedId(null);
+              }}
+              className={cn("rounded-md px-3 py-1 text-sm", sideKey === k ? "bg-white font-semibold shadow-sm" : "text-slate-500")}
+            >
+              {k === "front" ? "មុខកាត" : "ក្រោយកាត"}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <label className="flex items-center gap-1.5 text-xs text-slate-500">
+            មើលជាមួយ
+            <select className="h-8 max-w-48 rounded-md border border-slate-300 px-2 text-xs" value={previewId} onChange={(e) => setPreviewId(e.target.value)}>
+              <option value="sample">ទិន្នន័យគំរូ</option>
+              {employees.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.employeeCode} · {e.nameEn}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            onClick={() => setRawText((r) => !r)}
+            className={cn("flex h-8 items-center gap-1 rounded-md border px-2 text-xs", rawText ? "border-brand bg-brand/10 text-brand" : "border-slate-300")}
+            title="បង្ហាញឈ្មោះ Field"
+          >
+            <Braces className="h-3.5 w-3.5" /> Fields
+          </button>
+          {message && <span className="text-sm text-emerald-700">{message}</span>}
+          <button
+            onClick={save}
+            disabled={saving}
+            className="flex h-9 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} រក្សាទុក
+          </button>
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        {/* ---------- left tools ---------- */}
+        <aside className="flex w-20 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white p-2">
+          <button className={tool} onClick={() => addText()}>
+            <Type className="h-5 w-5" /> អក្សរ
+          </button>
+          <div className="group relative">
+            <button className={tool}>
+              <Braces className="h-5 w-5" /> Field
+            </button>
+            <div className="invisible absolute left-full top-0 z-30 ml-1 max-h-[70vh] w-60 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl group-hover:visible">
+              {CARD_FIELDS.map((f) => (
+                <button key={f.key} onClick={() => addText(`{{${f.key}}}`)} className="block w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50">
+                  {f.label} <span className="text-xs text-slate-400">{`{{${f.key}}}`}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <button className={tool} onClick={() => addElement({ type: "image", binding: "photo", fit: "cover", cornerRadius: 12, ...center(240, 300) } as CardElement)}>
+            <UserSquare className="h-5 w-5" /> រូបថត
+          </button>
+          <button className={tool} onClick={() => addElement({ type: "image", binding: "logo", fit: "contain", cornerRadius: 0, ...center(140, 140) } as CardElement)}>
+            <Building2 className="h-5 w-5" /> Logo
+          </button>
+          <button className={tool} onClick={() => imgInput.current?.click()}>
+            <ImagePlus className="h-5 w-5" /> រូបភាព
+          </button>
+          <input ref={imgInput} type="file" accept="image/*" hidden onChange={(e) => { addUploadedImage(e.target.files?.[0]); e.target.value = ""; }} />
+          <button className={tool} onClick={() => addElement({ type: "qr", fill: "#111827", background: "#ffffff", ...center(260, 260) } as CardElement)}>
+            <QrCode className="h-5 w-5" /> QR
+          </button>
+          <div className="my-1 h-px bg-slate-100" />
+          <button className={tool} onClick={() => addElement({ type: "rect", fill: "#3b82f6", cornerRadius: 0, ...center(300, 160) } as CardElement)}>
+            <Square className="h-5 w-5" /> ចតុកោណ
+          </button>
+          <button className={tool} onClick={() => addElement({ type: "ellipse", fill: "#f59e0b", ...center(200, 200) } as CardElement)}>
+            <Circle className="h-5 w-5" /> រង្វង់
+          </button>
+          <button className={tool} onClick={() => addElement({ type: "line", stroke: "#111827", strokeWidth: 4, ...center(400, 0) } as CardElement)}>
+            <Minus className="h-5 w-5" /> បន្ទាត់
+          </button>
+          <button className={tool} onClick={() => addElement({ type: "icon", icon: "phone", color: "#1d4ed8", strokeWidth: 2, ...center(60, 60) } as CardElement)}>
+            <Smile className="h-5 w-5" /> Icon
+          </button>
+        </aside>
+
+        {/* ---------- canvas ---------- */}
+        <main ref={wrapRef} className="canvas-bg relative min-w-0 flex-1 overflow-auto">
+          <div className="flex min-h-full min-w-full items-center justify-center p-10" style={{ width: design.width * scale + 80, height: design.height * scale + 80 }}>
+            <div className="shadow-2xl" style={{ borderRadius: side.background.borderRadius * scale }}>
+              <DesignCanvas
+                key={`${sideKey}-${fontsReady}`}
+                side={side}
+                width={design.width}
+                height={design.height}
+                scale={scale}
+                data={data}
+                rawText={rawText}
+                selectedId={selectedId}
+                snap={snap}
+                onSelect={setSelectedId}
+                onChange={(id, patch) => updateElement(id, patch)}
+              />
+            </div>
+          </div>
+          <div className="fixed bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-xs shadow-lg">
+            <button className="rounded-full p-1.5 hover:bg-slate-100" onClick={() => setZoom(Math.max(0.1, scale - 0.1))}>
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button className="w-14 text-center tabular-nums" onClick={() => setZoom(null)} title="Fit">
+              {Math.round(scale * 100)}%
+            </button>
+            <button className="rounded-full p-1.5 hover:bg-slate-100" onClick={() => setZoom(Math.min(3, scale + 0.1))}>
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <div className="mx-1 h-4 w-px bg-slate-200" />
+            <button
+              className={cn("flex items-center gap-1 rounded-full px-2 py-1", snap ? "text-brand" : "text-slate-400")}
+              onClick={() => setSnap((s) => !s)}
+              title="Snap ទៅកណ្ដាល/គែម"
+            >
+              <Magnet className="h-4 w-4" /> Snap
+            </button>
+            <span className="ml-1 text-slate-400">
+              {sizeMm.w}×{sizeMm.h}mm
+            </span>
+          </div>
+        </main>
+
+        {/* ---------- right panel ---------- */}
+        <aside className="flex w-80 shrink-0 flex-col border-l border-slate-200 bg-white">
+          <div className="flex border-b border-slate-200">
+            {(["props", "layers"] as const).map((p) => (
+              <button
+                key={p}
+                onClick={() => setPanel(p)}
+                className={cn("flex-1 py-2.5 text-sm", panel === p ? "border-b-2 border-brand font-semibold text-brand" : "text-slate-500")}
+              >
+                {p === "props" ? "លក្ខណៈ" : `Layers (${side.elements.length})`}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {panel === "props" ? (
+              selected ? (
+                <ElementProperties
+                  key={selected.id}
+                  el={selected}
+                  cardW={design.width}
+                  cardH={design.height}
+                  onChange={(patch, commit) => updateElement(selected.id, patch, commit)}
+                  onDelete={deleteSelected}
+                  onDuplicate={() => duplicate(selected)}
+                />
+              ) : (
+                <>
+                  <Section title="ទំហំកាត">
+                    <select
+                      className="h-8 w-full rounded-md border border-slate-300 px-2 text-xs"
+                      value={sizeKey}
+                      onChange={(e) => {
+                        const c = CARD_SIZES.find((x) => x.key === e.target.value);
+                        if (c) changeSize(c.widthMm, c.heightMm);
+                      }}
+                    >
+                      {CARD_SIZES.map((c) => (
+                        <option key={c.key} value={c.key}>{c.label}</option>
+                      ))}
+                      <option value="custom" disabled>កំណត់ខ្លួនឯង</option>
+                    </select>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input type="number" step="0.1" className="h-8 rounded-md border border-slate-300 px-2 text-xs" value={sizeMm.w} onChange={(e) => changeSize(Number(e.target.value) || 1, sizeMm.h)} />
+                      <input type="number" step="0.1" className="h-8 rounded-md border border-slate-300 px-2 text-xs" value={sizeMm.h} onChange={(e) => changeSize(sizeMm.w, Number(e.target.value) || 1)} />
+                    </div>
+                  </Section>
+                  <BackgroundProperties bg={side.background} onChange={updateBackground} />
+                  <div className="px-4 py-3 text-xs leading-relaxed text-slate-500">
+                    <b>គន្លឹះ៖</b> ចុចលើធាតុដើម្បីកែ · អូសដើម្បីផ្លាស់ទី · Delete លុប · Ctrl+D ចម្លង · ព្រួញ ផ្លាស់ទីតិចៗ (Shift = 10px) · Ctrl+S រក្សាទុក
+                  </div>
+                </>
+              )
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {[...side.elements].reverse().map((el) => (
+                  <li
+                    key={el.id}
+                    onClick={() => setSelectedId(el.id)}
+                    className={cn("flex cursor-pointer items-center gap-2 px-3 py-2 text-sm", el.id === selectedId ? "bg-brand/10" : "hover:bg-slate-50")}
+                  >
+                    <LayerIcon el={el} />
+                    <span className={cn("min-w-0 flex-1 truncate", el.hidden && "text-slate-400 line-through")}>
+                      {el.name || (el.type === "text" ? el.text : el.type === "image" ? `image · ${el.binding}` : el.type)}
+                    </span>
+                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); move(el.id, 1); }} title="ឡើងលើ">
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); move(el.id, -1); }} title="ចុះក្រោម">
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); updateElement(el.id, { hidden: !el.hidden }); }}>
+                      {el.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); updateElement(el.id, { locked: !el.locked }); }}>
+                      {el.locked ? <Lock className="h-3.5 w-3.5 text-amber-600" /> : <Unlock className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      className="rounded p-1 text-red-500 hover:bg-red-50"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        updateSide((s) => ({ ...s, elements: s.elements.filter((x) => x.id !== el.id) }));
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+                {side.elements.length === 0 && <li className="p-6 text-center text-sm text-slate-400">មិនទាន់មានធាតុ</li>}
+              </ul>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function LayerIcon({ el }: { el: CardElement }) {
+  const c = "h-4 w-4 shrink-0 text-slate-500";
+  switch (el.type) {
+    case "text":
+      return <Type className={c} />;
+    case "image":
+      return el.binding === "photo" ? <UserSquare className={c} /> : <ImageIcon className={c} />;
+    case "qr":
+      return <QrCode className={c} />;
+    case "rect":
+      return <Square className={c} />;
+    case "ellipse":
+      return <Circle className={c} />;
+    case "line":
+      return <Minus className={c} />;
+    case "icon":
+      return <Smile className={c} />;
+  }
+}

@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  SUSPENDED
+  RESIGNED
+}
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  nameKh    String?
+  employees Employee[]
+  createdAt DateTime   @default(now())
+}
+
+model Employee {
+  id            String         @id @default(cuid())
+  employeeCode  String         @unique
+  photoUrl      String?
+  nameKh        String
+  nameEn        String
+  gender        Gender         @default(MALE)
+  nationality   String?        @default("Cambodian")
+  dateOfBirth   DateTime?
+  position      String?
+  departmentId  String?
+  department    Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  salary        Decimal?       @db.Decimal(12, 2)
+  address       String?
+  phone         String?
+  email         String?
+  joinDate      DateTime?
+  expiryDate    DateTime?
+  status        EmployeeStatus @default(ACTIVE)
+  qrToken       String         @unique
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  cards         IssuedCard[]
+
+  @@index([nameEn])
+  @@index([status])
+}
+
+model CardTemplate {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  widthMm     Float        @default(85.6)
+  heightMm    Float        @default(54)
+  orientation String       @default("landscape")
+  // JSON: { front: CardSide, back: CardSide }
+  design      Json
+  thumbnail   String?
+  isDefault   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  cards       IssuedCard[]
+}
+
+model IssuedCard {
+  id         String       @id @default(cuid())
+  employeeId String
+  employee   Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  templateId String?
+  template   CardTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  format     String       @default("PNG")
+  createdAt  DateTime     @default(now())
+
+  @@index([employeeId])
+}
+
+model Setting {
+  key   String @id
+  value Json
+}

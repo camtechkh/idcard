@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Employee ID Card System — ប្រព័ន្ធរចនា និងបង្កើតកាតបុគ្គលិក
 
-## Getting Started
+Web App សម្រាប់គ្រប់គ្រងបុគ្គលិក រចនាកាតសម្គាល់ខ្លួន (Drag & Drop) ឬប្រើរូបគំរូកាតដែលមានស្រាប់ ហើយបង្កើតកាតដោយស្វ័យប្រវត្តិពីទិន្នន័យបុគ្គលិក ជាមួយ QR Code ផ្ទៀងផ្ទាត់។
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 7 + Neon Postgres · React Konva · QRCode · jsPDF · JSZip · ExcelJS · Vercel Blob
+
+---
+
+## មុខងារ
+
+| Module | មុខងារ |
+|---|---|
+| **Dashboard** | ចំនួនបុគ្គលិក / សកម្ម / គំរូកាត / កាតបានបង្កើត, កាតជិតផុតកំណត់, បុគ្គលិកតាមផ្នែក |
+| **Employee Management** | បន្ថែម កែ លុប ស្វែងរក តម្រងតាមផ្នែក/ស្ថានភាព, រូបថត, Import ពី Excel (.xlsx) ជាមួយឯកសារគំរូ |
+| **Card Designer** | Drag & Drop អក្សរ Field រូបថត Logo រូបភាព QR រាង បន្ទាត់ Icon · ប្ដូរទំហំ/បង្វិល · ពុម្ពអក្សរខ្មែរ · មុខ/ក្រោយកាត · Layers (លាក់/ចាក់សោ/តម្រៀប) · Undo/Redo · Snap · មើលជាមុនជាមួយទិន្នន័យបុគ្គលិកពិត |
+| **Card Templates** | គំរូស្រាប់ (ផ្តេក/បញ្ឈរ), Upload រូបគំរូកាតជាផ្ទៃខាងក្រោយ (ឬជារូបយោងមិនបោះពុម្ព), ចម្លង, កំណត់លំនាំដើម |
+| **QR Verification** | QR ប្រើ Token សម្ងាត់ 24 តួ (មិនមែនអត្តលេខ) · ទំព័រ `/v/<token>` បង្ហាញ ត្រឹមត្រូវ/ផុតកំណត់/មិនសកម្ម · កំណត់ Field ដែលសាធារណជនឃើញ (ប្រាក់ខែ និងព័ត៌មានឯកជនលាក់ជាលំនាំដើម) · Admin ឃើញទាំងអស់ · ដកហូត QR ចាស់ពេលបាត់កាត |
+| **Export & Print** | PNG មួយៗ · ZIP · PDF (១ កាត/ទំព័រ) · PDF សន្លឹក A4 មាន crop marks (ក្រោយកាតត្រឡប់សម្រាប់ duplex) · បោះពុម្ពភ្លាម · 150/300/600 DPI |
+| **Settings** | ឈ្មោះ/Logo ក្រុមហ៊ុន, ពណ៌, URL សម្រាប់ QR, បុព្វបទអត្តលេខ, សុពលភាពកាត, ផ្នែកការងារ |
+
+---
+
+## Deploy លើ Vercel + Neon (ណែនាំ)
+
+1. **Push ទៅ GitHub**
+   ```bash
+   git init && git add . && git commit -m "Employee ID Card System"
+   git remote add origin https://github.com/<you>/idcard-app.git
+   git push -u origin main
+   ```
+2. **Vercel → Add New Project →** ជ្រើស repo នេះ (Framework: Next.js)។
+3. **Storage → Neon** (Connect Database)។ Vercel នឹងបង្កើត `DATABASE_URL` និង `DATABASE_URL_UNPOOLED` ដោយស្វ័យប្រវត្តិ។
+   *(ឬបើមាន Neon project រួចហើយ ដាក់ `DATABASE_URL` = pooled URL, `DIRECT_URL` = direct URL ដោយដៃ)*
+4. **Storage → Blob → Create** ដើម្បីទទួលបាន `BLOB_READ_WRITE_TOKEN` (សម្រាប់រក្សាទុករូបថត/Logo/គំរូកាត)។
+5. **Settings → Environment Variables** បន្ថែម៖
+   - `ADMIN_PASSWORD` — ពាក្យសម្ងាត់ចូលប្រព័ន្ធ
+   - `AUTH_SECRET` — string វែងចៃដន្យ (`openssl rand -base64 32`)
+6. **Deploy** — script `vercel-build` នឹងរត់ `prisma migrate deploy` បង្កើតតារាងទាំងអស់ដោយស្វ័យប្រវត្តិ។
+7. ចូលប្រព័ន្ធ → **ការកំណត់** → ដាក់ឈ្មោះក្រុមហ៊ុន Logo និង **URL សម្រាប់ QR** (domain ពិតប្រាកដ) មុនពេលបោះពុម្ពកាត។
+
+ទិន្នន័យសាកល្បង (ជាជម្រើស)៖ `npm run db:seed` (បង្កើតផ្នែក បុគ្គលិក ៤ នាក់ និងគំរូកាត ២)។
+
+---
+
+## Run នៅលើម៉ាស៊ីន (Local)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env        # ដាក់ Neon URLs ឬ Postgres local
+npx prisma migrate deploy   # បង្កើតតារាង
+npm run db:seed             # (ជាជម្រើស) ទិន្នន័យសាកល្បង
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+នៅ Local បើគ្មាន `BLOB_READ_WRITE_TOKEN` រូបភាពនឹងរក្សាទុកក្នុង `public/uploads/`។ បើគ្មាន `ADMIN_PASSWORD` ពាក្យសម្ងាត់ dev គឺ `admin`។
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## របៀបប្រើ
 
-## Learn More
+1. **ការកំណត់** → ព័ត៌មានក្រុមហ៊ុន, ផ្នែកការងារ។
+2. **បុគ្គលិក** → បន្ថែមម្នាក់ៗ ឬ **Import Excel** (ទាញយកឯកសារគំរូពីប្រអប់ Import)។
+3. **គំរូកាត** → *គំរូថ្មី*៖
+   - *គំរូស្រាប់* — កែពណ៌/ទីតាំងបានភ្លាម
+   - *Upload រូបគំរូកាត* — រូបកាតរបស់អ្នកក្លាយជាផ្ទៃខាងក្រោយ បន្ទាប់មកដាក់ **Field** (ឈ្មោះ, អត្តលេខ…), **រូបថត** និង **QR** ពីលើតាមទីតាំង
+   - *កាតទទេ* — រចនាពីសូន្យ
+4. ក្នុង Designer អក្សរអាចមាន Placeholder ដូចជា `{{nameKh}}`, `{{nameEn}}`, `{{employeeCode}}`, `{{position}}`, `{{departmentKh}}`, `{{expiryDate}}`… (ប៊ូតុង **Field** ឬ dropdown “បញ្ចូល Field”)។ ចុច **Fields** នៅលើ ដើម្បីមើលឈ្មោះ Field ជំនួសទិន្នន័យ។
+5. **ទាញយក & បោះពុម្ព** → ជ្រើសគំរូ + បុគ្គលិក → PNG/ZIP/PDF/A4។
 
-To learn more about Next.js, take a look at the following resources:
+**Shortcut ក្នុង Designer:** Delete លុប · Ctrl+D ចម្លង · Ctrl+C/V · Ctrl+Z/Y · ព្រួញ (Shift=10px) · Ctrl+S រក្សាទុក · Esc ដកការជ្រើស
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### ពុម្ពអក្សរខ្មែរ
+Kantumruy Pro, Battambang, Moul, Koulen, Noto Sans Khmer, Hanuman, Siemreap (Google Fonts — ផ្ទុកស្វ័យប្រវត្តិ)។ “Khmer OS Siemreap / Muol Light / Battambang” ប្រើបានលុះត្រាតែបានដំឡើងលើកុំព្យូទ័រដែលរចនា/Export។
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## រចនាសម្ព័ន្ធ Code
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+prisma/                 schema, migrations, seed
+src/proxy.ts            ការពារគ្រប់ទំព័រ (លើកលែង /login និង /v/*)
+src/app/(admin)/        Dashboard, employees, templates, export, settings
+src/app/designer/[id]   Card Designer (full screen)
+src/app/v/[token]       ទំព័រផ្ទៀងផ្ទាត់ QR (សាធារណៈ)
+src/app/api/            upload, image proxy, Excel import/sample, auth
+src/app/actions/        Server Actions (CRUD)
+src/components/designer Konva canvas, properties panel, undo/redo
+src/lib/card/           design model, renderer, export (PNG/PDF/ZIP), starters, fonts
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Design model:** កាតរក្សាទុកជា JSON (`CardTemplate.design`) មាន `front`/`back` → `background` + `elements[]`។ កូអរដោនេគិតជា px នៅ 300 DPI (CR80 = 1011×638px) ដូច្នេះ Export 300 DPI គឺ 1:1។
+
+## សុវត្ថិភាព
+- Admin login តែមួយ (cookie HMAC-signed, httpOnly) · Server Actions និង API ទាំងអស់ត្រួតពិនិត្យសិទ្ធិ
+- QR token ចៃដន្យ ~143 bits មិនទាក់ទងអត្តលេខ · ទំព័រ `/v/` មាន `noindex`
+- Upload: PNG/JPG/WEBP/GIF ≤ 4MB (មិនទទួល SVG)
+- Image proxy អនុញ្ញាតតែ Vercel Blob / Cloudinary (បន្ថែមបានតាម `IMAGE_PROXY_HOSTS`)
+
+## គំនិតបន្ថែមពេលក្រោយ
+អ្នកប្រើច្រើននាក់ និងតួនាទី (Admin/HR/Viewer) · Crop រូបថតក្នុងកម្មវិធី · Barcode · ប្រវត្តិកាតបាត់/ចេញថ្មី · ពហុក្រុមហ៊ុន
