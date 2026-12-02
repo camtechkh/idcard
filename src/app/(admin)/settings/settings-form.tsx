@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { Loader2, Lock, Save } from "lucide-react";
+import { useActionState, useState } from "react";
+import { Loader2, Lock, Monitor, Moon, Save, Sun } from "lucide-react";
 import { updateSettings } from "@/app/actions/settings";
 import { ImageUpload } from "@/components/image-upload";
 import { LangSwitch } from "@/components/lang-switch";
@@ -15,12 +15,58 @@ const PRIVATE = new Set(["salary", "address", "dateOfBirth", "phone", "email"]);
 export function SettingsForm({ settings, fieldOptions, detectedUrl }: { settings: AppSettings; fieldOptions: string[]; detectedUrl: string }) {
   const { t } = useI18n();
   const [state, action, pending] = useActionState(updateSettings, null);
+  const [color, setColor] = useState(settings.primaryColor);
+  const [theme, setTheme] = useState<string>(settings.theme);
+  const [btn, setBtn] = useState<string>(settings.buttonStyle);
 
   return (
     <form action={action} className="space-y-6">
-      <Card className="flex items-center justify-between p-6">
-        <h2 className="font-semibold">{t("set.language")}</h2>
-        <LangSwitch className="w-48" />
+      <Card className="p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">{t("set.appearance")}</h2>
+            <p className="text-sm text-slate-500">{t("set.appearanceHint")}</p>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            {t("set.language")} <LangSwitch className="w-40" />
+          </div>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-[160px_1fr]">
+          <Field label={t("set.favicon")} hint={t("set.faviconHint")}>
+            <ImageUpload name="faviconUrl" folder="logos" defaultValue={settings.faviconUrl} aspect="aspect-square" label={t("set.favicon")} />
+          </Field>
+          <div className="grid content-start gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Field label={t("set.appName")}>
+                <Input name="appName" defaultValue={settings.appName} maxLength={80} />
+              </Field>
+            </div>
+            <Field label={t("set.color")}>
+              <div className="flex items-center gap-2">
+                <input type="color" name="primaryColor" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-14 cursor-pointer rounded-[var(--r-ui)] border border-slate-300 p-1" />
+                <div className="flex flex-wrap gap-1.5">
+                  {SWATCHES.map((c) => (
+                    <button key={c} type="button" onClick={() => setColor(c)} title={c} className="h-6 w-6 rounded-full ring-2 ring-offset-1" style={{ background: c, ["--tw-ring-color" as string]: color === c ? c : "transparent" }} />
+                  ))}
+                </div>
+              </div>
+            </Field>
+            <Field label={t("set.theme")}>
+              <Segmented name="theme" value={theme} onChange={setTheme} options={[["light", t("set.theme.light"), Sun], ["dark", t("set.theme.dark"), Moon], ["system", t("set.theme.system"), Monitor]]} />
+            </Field>
+            <Field label={t("set.buttonStyle")}>
+              <Segmented name="buttonStyle" value={btn} onChange={setBtn} options={[["rounded", t("set.btn.rounded")], ["sharp", t("set.btn.sharp")], ["pill", t("set.btn.pill")]]} />
+            </Field>
+            <Field label={t("set.sample")}>
+              <span
+                className="inline-flex h-10 items-center px-5 text-sm font-medium text-white shadow-sm"
+                style={{ background: color, borderRadius: btn === "pill" ? 9999 : btn === "sharp" ? 4 : 10 }}
+              >
+                {t("common.save")}
+              </span>
+            </Field>
+          </div>
+        </div>
       </Card>
 
       <Card className="p-6">
@@ -59,9 +105,6 @@ export function SettingsForm({ settings, fieldOptions, detectedUrl }: { settings
             </Field>
             <Field label={t("set.email")}>
               <Input name="companyEmail" defaultValue={settings.companyEmail} />
-            </Field>
-            <Field label={t("set.color")}>
-              <input type="color" name="primaryColor" defaultValue={settings.primaryColor} className="h-10 w-full cursor-pointer rounded-lg border border-slate-300 p-1" />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label={t("set.prefix")}>
@@ -104,5 +147,35 @@ export function SettingsForm({ settings, fieldOptions, detectedUrl }: { settings
         {state?.ok && !pending && <span className="text-sm text-emerald-700">{t("common.saved")}</span>}
       </div>
     </form>
+  );
+}
+
+const SWATCHES = ["#1d4ed8", "#0f766e", "#16a34a", "#e11d48", "#ea580c", "#7c3aed", "#0891b2", "#18284f", "#111827"];
+
+function Segmented({
+  name,
+  value,
+  onChange,
+  options,
+}: {
+  name: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string, React.ComponentType<{ className?: string }>?][];
+}) {
+  return (
+    <div className="flex gap-1 rounded-[var(--r-ui)] bg-slate-100 p-1 text-sm">
+      <input type="hidden" name={name} value={value} />
+      {options.map(([v, label, Icon]) => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => onChange(v)}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-[calc(var(--r-ui)-2px)] px-2 py-1.5 ${value === v ? "bg-white font-semibold shadow-sm" : "text-slate-500"}`}
+        >
+          {Icon && <Icon className="h-3.5 w-3.5" />} {label}
+        </button>
+      ))}
+    </div>
   );
 }

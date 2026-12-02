@@ -1,8 +1,9 @@
-// Minimal single-admin session: an HMAC-signed cookie. Web Crypto only, so it
-// works in route handlers, server components and proxy alike.
+// Signed session cookie: "<userId>.<sessionVersion>.<expiry>.<hmac>".
+// Web Crypto only, so the proxy can verify it without a database call; the
+// server then checks the user + sessionVersion in the DB (see session.ts).
 
 export const SESSION_COOKIE = "idcard_session";
-const MAX_AGE_SEC = 60 * 60 * 24 * 7; // 7 days
+export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
 const enc = new TextEncoder();
 
@@ -21,37 +22,39 @@ async function hmac(data: string): Promise<string> {
   return Buffer.from(sig).toString("base64url");
 }
 
-function safeEqual(a: string, b: string): boolean {
+export function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
 
-export async function createSessionValue(): Promise<string> {
-  const exp = Math.floor(Date.now() / 1000) + MAX_AGE_SEC;
-  const payload = `admin.${exp}`;
+export async function createSessionValue(userId: string, version: number): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_MAX_AGE;
+  const payload = `${userId}.${version}.${exp}`;
   return `${payload}.${await hmac(payload)}`;
 }
 
-export async function verifySessionValue(value: string | undefined | null): Promise<boolean> {
-  if (!value) return false;
+export async function readSession(value: string | undefined | null): Promise<{ userId: string; version: number } | null> {
+  if (!value) return null;
   const parts = value.split(".");
-  if (parts.length !== 3) return false;
-  const [role, expStr, sig] = parts;
+  if (parts.length !== 4) return null;
+  const [userId, ver, expStr, sig] = parts;
   const exp = Number(expStr);
-  if (role !== "admin" || !Number.isFinite(exp) || exp < Date.now() / 1000) return false;
-  return safeEqual(sig, await hmac(`${role}.${expStr}`));
+  const version = Number(ver);
+  if (!userId || !Number.isFinite(exp) || !Number.isInteger(version) || exp < Date.now() / 1000) return null;
+  if (!safeEqual(sig, await hmac(`${userId}.${ver}.${expStr}`))) return null;
+  return { userId, version };
 }
 
-export async function checkPassword(input: string): Promise<boolean> {
-  const expected = process.env.ADMIN_PASSWORD;
-  if (!expected) {
-    if (process.env.NODE_ENV === "production") return false;
-    return input === "admin"; // local dev default
-  }
-  // compare HMACs to avoid timing leaks on length
-  return safeEqual(await hmac(input), await hmac(expected));
+export async function verifySessionValue(value: string | undefined | null): Promise<boolean> {
+  return (await readSession(value)) !== null;
 }
 
-export const SESSION_MAX_AGE = MAX_AGE_SEC;
+export const sessionCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: SESSION_MAX_AGE,
+};

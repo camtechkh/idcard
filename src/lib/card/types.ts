@@ -18,6 +18,8 @@ export interface BaseElement {
   opacity: number;
   locked?: boolean;
   hidden?: boolean;
+  /** "bg" = part of a background style (replaced when another style is applied). */
+  deco?: "bg";
 }
 
 export interface TextElement extends BaseElement {

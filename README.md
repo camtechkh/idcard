@@ -12,6 +12,9 @@ Web App សម្រាប់គ្រប់គ្រងបុគ្គលិក
 |---|---|
 | **ភាសា / Language** | ប្ដូរ ខ្មែរ ⇄ English បានគ្រប់ទំព័រ (Sidebar, Login, Settings) — រក្សាទុកក្នុង cookie |
 | **ម៉ូតកាតស្រាប់ ១០** | ម៉ូត 01–10 មានទាំងផ្តេក/បញ្ឈរ មុខ/ក្រោយ (៤០ ផ្ទាំង) · ម៉ូតសេស = ខ្មែរ, ម៉ូតគូ = អង់គ្លេស · ទំព័រ **គំរូកាត → ម៉ូតស្រាប់ ១០** ឬ “បន្ថែមទាំង ២០” |
+| **Login & គណនី** | Login ដោយ **អ៊ីមែល + ពាក្យសម្ងាត់** · ប្ដូរពាក្យសម្ងាត់ · បន្ថែម/ដកអ្នកគ្រប់គ្រង · ចាក់សោ ១៥ នាទី ក្រោយវាយខុស ៥ ដង · ចាកចេញពីឧបករណ៍ផ្សេង |
+| **រូបរាងវេបសាយ** | ផ្ទៃ ភ្លឺ/ងងឹត/តាមឧបករណ៍ · ពណ៌ចម្បង · ម៉ូតប៊ូតុង (មូល/ជ្រុង/មូលពេញ) · Favicon · Logo · ឈ្មោះវេបសាយ |
+| **ផ្ទៃក្រោយកាត ២០** | Designer → (ចុចកន្លែងទទេ) → “ម៉ូតផ្ទៃក្រោយកាត” — អនុវត្តលើមុខ/ក្រោយ មិនប៉ះពាល់អក្សរ |
 | **Dashboard** | ចំនួនបុគ្គលិក / សកម្ម / គំរូកាត / កាតបានបង្កើត, កាតជិតផុតកំណត់, បុគ្គលិកតាមផ្នែក |
 | **Employee Management** | បន្ថែម កែ លុប ស្វែងរក តម្រងតាមផ្នែក/ស្ថានភាព, រូបថត, Import ពី Excel (.xlsx) ជាមួយឯកសារគំរូ |
 | **Card Designer** | Drag & Drop អក្សរ Field រូបថត Logo រូបភាព QR រាង បន្ទាត់ Icon · ប្ដូរទំហំ/បង្វិល · ពុម្ពអក្សរខ្មែរ · មុខ/ក្រោយកាត · Layers (លាក់/ចាក់សោ/តម្រៀប) · Undo/Redo · Snap · មើលជាមុនជាមួយទិន្នន័យបុគ្គលិកពិត |
@@ -35,7 +38,7 @@ Web App សម្រាប់គ្រប់គ្រងបុគ្គលិក
    *(ឬបើមាន Neon project រួចហើយ ដាក់ `DATABASE_URL` = pooled URL, `DIRECT_URL` = direct URL ដោយដៃ)*
 4. **Storage → Blob → Create** ដើម្បីទទួលបាន `BLOB_READ_WRITE_TOKEN` (សម្រាប់រក្សាទុករូបថត/Logo/គំរូកាត)។
 5. **Settings → Environment Variables** បន្ថែម៖
-   - `ADMIN_PASSWORD` — ពាក្យសម្ងាត់ចូលប្រព័ន្ធ
+   - `ADMIN_PASSWORD` — ពាក្យសម្ងាត់សម្រាប់ Login **លើកដំបូង** (វាយអ៊ីមែលពិតរបស់អ្នក + ពាក្យសម្ងាត់នេះ → បង្កើតគណនី Owner)។ ក្រោយមកប្ដូរពាក្យសម្ងាត់ក្នុង ការកំណត់
    - `AUTH_SECRET` — string វែងចៃដន្យ (`openssl rand -base64 32`)
 6. **Deploy** — script `vercel-build` នឹងរត់ `prisma migrate deploy` បង្កើតតារាងទាំងអស់ដោយស្វ័យប្រវត្តិ។
 7. ចូលប្រព័ន្ធ → **ការកំណត់** → ដាក់ឈ្មោះក្រុមហ៊ុន Logo និង **URL សម្រាប់ QR** (domain ពិតប្រាកដ) មុនពេលបោះពុម្ពកាត។
@@ -96,7 +99,9 @@ src/lib/i18n/           ខ្មែរ / English messages
 **Design model:** កាតរក្សាទុកជា JSON (`CardTemplate.design`) មាន `front`/`back` → `background` + `elements[]`។ កូអរដោនេគិតជា px នៅ 300 DPI (CR80 = 1011×638px) ដូច្នេះ Export 300 DPI គឺ 1:1។
 
 ## សុវត្ថិភាព
-- Admin login តែមួយ (cookie HMAC-signed, httpOnly) · Server Actions និង API ទាំងអស់ត្រួតពិនិត្យសិទ្ធិ
+- គណនីអ្នកគ្រប់គ្រងក្នុង Database · ពាក្យសម្ងាត់ hash ដោយ scrypt · Session cookie HMAC-signed, httpOnly, ដកហូតបានពេលប្ដូរពាក្យសម្ងាត់
+- ចាក់សោគណនី ១៥ នាទី ក្រោយវាយខុស ៥ ដង · Server Actions និង API ទាំងអស់ពិនិត្យសិទ្ធិជាមួយ Database
+- Security headers (HSTS, X-Frame-Options, nosniff, CSP frame-ancestors, Referrer-Policy) · Upload ពិនិត្យ file signature ពិតៗ
 - QR token ចៃដន្យ ~143 bits មិនទាក់ទងអត្តលេខ · ទំព័រ `/v/` មាន `noindex`
 - Upload: PNG/JPG/WEBP/GIF ≤ 4MB (មិនទទួល SVG)
 - Image proxy អនុញ្ញាតតែ Vercel Blob / Cloudinary (បន្ថែមបានតាម `IMAGE_PROXY_HOSTS`)

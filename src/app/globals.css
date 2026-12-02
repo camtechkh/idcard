@@ -1,8 +1,17 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-brand: var(--brand, #1d4ed8);
   --font-sans: "Kantumruy Pro", "Noto Sans Khmer", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --r-btn: 10px;
+  --r-ui: 10px;
+  --r-card: 14px;
+  color-scheme: light;
 }
 
 html,
@@ -25,6 +34,56 @@ body {
     linear-gradient(-45deg, transparent 75%, #dde1e8 75%);
   background-size: 20px 20px;
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+/* ───────────── Dark theme ─────────────
+   The UI uses Tailwind's slate/white utilities; in dark mode they are remapped
+   here so every page follows without per-component changes. */
+html.dark {
+  color-scheme: dark;
+}
+html.dark,
+html.dark body {
+  background: #0b1120;
+  color: #e2e8f0;
+}
+.dark .bg-white { background-color: #111827; }
+.dark .bg-white\/60, .dark .bg-white\/70 { background-color: rgb(17 24 39 / 0.7); }
+.dark .bg-slate-50 { background-color: #0f172a; }
+.dark .bg-slate-100 { background-color: #1e293b; }
+.dark .bg-slate-200 { background-color: #334155; }
+.dark .hover\:bg-slate-50:hover { background-color: #1e293b; }
+.dark .hover\:bg-slate-100:hover { background-color: #1f2a3d; }
+.dark .hover\:bg-slate-200:hover { background-color: #334155; }
+.dark .text-slate-900, .dark .text-slate-800 { color: #f1f5f9; }
+.dark .text-slate-700 { color: #e2e8f0; }
+.dark .text-slate-600 { color: #cbd5e1; }
+.dark .text-slate-500 { color: #94a3b8; }
+.dark .text-slate-400 { color: #7c8aa0; }
+.dark .hover\:text-slate-800:hover { color: #f8fafc; }
+.dark .border-slate-100 { border-color: #1e293b; }
+.dark .border-slate-200 { border-color: #263244; }
+.dark .border-slate-300 { border-color: #334155; }
+.dark .divide-slate-100 > :not(:last-child) { border-color: #1e293b; }
+.dark .ring-slate-200 { --tw-ring-color: #263244; }
+.dark .ring-white { --tw-ring-color: #111827; }
+.dark .shadow-sm, .dark .shadow-lg, .dark .shadow-xl { --tw-shadow-color: rgb(0 0 0 / 0.5); }
+.dark input, .dark select, .dark textarea { color: #e2e8f0; }
+.dark input::placeholder, .dark textarea::placeholder { color: #64748b; }
+.dark .bg-amber-50 { background-color: rgb(120 53 15 / 0.25); }
+.dark .text-amber-900, .dark .text-amber-800 { color: #fcd34d; }
+.dark .bg-red-50 { background-color: rgb(127 29 29 / 0.3); }
+.dark .text-red-700 { color: #fca5a5; }
+.dark .bg-emerald-50 { background-color: rgb(6 78 59 / 0.3); }
+.dark .text-emerald-800, .dark .text-emerald-700 { color: #6ee7b7; }
+.dark .bg-blue-50, .dark .bg-violet-50 { background-color: rgb(30 58 138 / 0.25); }
+.dark .canvas-bg {
+  background-color: #0f172a;
+  background-image:
+    linear-gradient(45deg, #172033 25%, transparent 25%),
+    linear-gradient(-45deg, #172033 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #172033 75%),
+    linear-gradient(-45deg, transparent 75%, #172033 75%);
 }
 
 @media print {

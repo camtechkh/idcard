@@ -1,7 +1,13 @@
+import { requireAdmin } from "@/lib/session";
 import ExcelJS from "exceljs";
 import { EXCEL_COLUMNS } from "@/lib/excel-columns";
 
 export async function GET() {
+  try {
+    await requireAdmin();
+  } catch {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Employees");
   ws.columns = EXCEL_COLUMNS.map((c) => ({ header: c.header, key: c.key, width: c.width ?? 16 }));

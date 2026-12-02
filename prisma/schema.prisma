@@ -89,3 +89,18 @@ model Setting {
   key   String @id
   value Json
 }
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String?
+  passwordHash   String
+  role           String    @default("admin")
+  /// Bumped on password change → all existing sessions become invalid.
+  sessionVersion Int       @default(1)
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}

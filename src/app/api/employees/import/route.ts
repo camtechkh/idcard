@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/session";
 import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -31,9 +32,15 @@ function parseDate(v: ExcelJS.CellValue): Date | null {
 }
 
 export async function POST(req: Request) {
+  try {
+    await requireAdmin();
+  } catch {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "No file" }, { status: 400 });
+  if (file.size > 5 * 1024 * 1024) return NextResponse.json({ error: "File too large (max 5MB)" }, { status: 413 });
 
   const wb = new ExcelJS.Workbook();
   try {

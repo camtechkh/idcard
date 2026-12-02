@@ -48,6 +48,8 @@ import { mmToPx, type CardBackground, type CardDesign, type CardElement, type Si
 import { cn } from "@/lib/utils";
 import { DesignCanvas } from "./canvas";
 import { BackgroundProperties, ElementProperties, Section } from "./properties";
+import { BackgroundPicker } from "./background-picker";
+import { buildBackground } from "@/lib/card/backgrounds";
 import { useHistory } from "./use-history";
 
 type ShapeKind = "hexagon" | "triangle" | "diamond" | "star" | "waveTop" | "waveBottom";
@@ -203,6 +205,23 @@ export function Designer({ template, employees, company }: Props) {
       setMessage((e as Error).message);
     }
   }
+
+  /** Apply (or remove) one of the 20 background styles under the existing content. */
+  function applyBackground(id: string | null, both: boolean) {
+    history.set((d) => {
+      const apply = (s: CardDesign[SideKey]): CardDesign[SideKey] => {
+        const rest = s.elements.filter((e) => e.deco !== "bg");
+        if (!id) return { ...s, background: { ...s.background, color: "#ffffff" }, elements: rest };
+        const bg = buildBackground(id, d.width, d.height);
+        if (!bg) return s;
+        const tagged = bg.els.map((e) => ({ ...e, name: `${e.name} · ${id}` }));
+        return { ...s, background: { ...s.background, color: bg.color, imageUrl: undefined }, elements: [...tagged, ...rest] };
+      };
+      return both ? { ...d, front: apply(d.front), back: apply(d.back) } : { ...d, [sideKey]: apply(d[sideKey]) };
+    });
+    setSelectedId(null);
+  }
+  const currentBg = side.elements.find((e) => e.deco === "bg")?.name?.split(" · ").pop() ?? null;
 
   function addShape(kind: ShapeKind) {
     const W = design.width;
@@ -511,6 +530,7 @@ export function Designer({ template, employees, company }: Props) {
                       <input type="number" step="0.1" className="h-8 rounded-md border border-slate-300 px-2 text-xs" value={sizeMm.h} onChange={(e) => changeSize(sizeMm.w, Number(e.target.value) || 1)} />
                     </div>
                   </Section>
+                  <BackgroundPicker width={design.width} height={design.height} current={currentBg} onApply={applyBackground} />
                   <BackgroundProperties bg={side.background} onChange={updateBackground} />
                   <div className="px-4 py-3 text-xs leading-relaxed text-slate-500">
                     {t("des.tips")}

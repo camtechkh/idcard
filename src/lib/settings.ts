@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import type { CompanyInfo } from "@/lib/card/fields";
@@ -21,7 +22,14 @@ export const PUBLIC_FIELD_OPTIONS = [
   { key: "salary" },
 ] as const;
 
+export type ThemeMode = "light" | "dark" | "system";
+export type ButtonStyle = "rounded" | "sharp" | "pill";
+
 export interface AppSettings {
+  appName: string;
+  theme: ThemeMode;
+  buttonStyle: ButtonStyle;
+  faviconUrl: string | null;
   companyName: string;
   companyNameKh: string;
   companyTagline: string;
@@ -40,6 +48,10 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  appName: "Employee ID Card System",
+  theme: "light",
+  buttonStyle: "rounded",
+  faviconUrl: null,
   companyName: "My Company Co., Ltd.",
   companyNameKh: "ក្រុមហ៊ុន ខ្ញុំ ឯ.ក",
   companyTagline: "Your tagline goes here",
@@ -58,10 +70,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   employeeCodePrefix: "EMP-",
 };
 
-export async function getSettings(): Promise<AppSettings> {
+/** Settings row, read once per request (React cache). */
+export const getSettings = cache(async (): Promise<AppSettings> => {
   const row = await prisma.setting.findUnique({ where: { key: "app" } });
   return { ...DEFAULT_SETTINGS, ...((row?.value as Partial<AppSettings>) ?? {}) };
-}
+});
 
 export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
   const next = { ...(await getSettings()), ...patch };

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
-import { PUBLIC_FIELD_OPTIONS, saveSettings } from "@/lib/settings";
+import { PUBLIC_FIELD_OPTIONS, saveSettings, type ButtonStyle, type ThemeMode } from "@/lib/settings";
 
 export async function updateSettings(_: unknown, form: FormData) {
   await requireAdmin();
@@ -19,7 +19,11 @@ export async function updateSettings(_: unknown, form: FormData) {
     companyEmail: form.get("companyEmail")?.toString() ?? "",
     logoUrl: form.get("logoUrl")?.toString() || null,
     signatureUrl: form.get("signatureUrl")?.toString() || null,
-    primaryColor: form.get("primaryColor")?.toString() || "#1d4ed8",
+    primaryColor: /^#[0-9a-fA-F]{6}$/.test(form.get("primaryColor")?.toString() ?? "") ? form.get("primaryColor")!.toString() : "#1d4ed8",
+    appName: form.get("appName")?.toString().trim().slice(0, 80) || "Employee ID Card System",
+    theme: (["light", "dark", "system"].includes(String(form.get("theme"))) ? String(form.get("theme")) : "light") as ThemeMode,
+    buttonStyle: (["rounded", "sharp", "pill"].includes(String(form.get("buttonStyle"))) ? String(form.get("buttonStyle")) : "rounded") as ButtonStyle,
+    faviconUrl: form.get("faviconUrl")?.toString() || null,
     appUrl: form.get("appUrl")?.toString().trim() ?? "",
     employeeCodePrefix: form.get("employeeCodePrefix")?.toString() ?? "EMP-",
     defaultValidityYears: Number(form.get("defaultValidityYears") ?? 2) || 2,

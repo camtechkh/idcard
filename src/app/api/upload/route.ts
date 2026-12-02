@@ -1,9 +1,15 @@
+import { requireAdmin } from "@/lib/session";
 import { NextResponse } from "next/server";
 import { storeImage } from "@/lib/storage";
 
 const FOLDERS = ["photos", "templates", "logos", "assets"] as const;
 
 export async function POST(req: Request) {
+  try {
+    await requireAdmin();
+  } catch {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const form = await req.formData();
     const file = form.get("file");
