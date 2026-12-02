@@ -20,6 +20,8 @@ export interface BaseElement {
   hidden?: boolean;
   /** "bg" = part of a background style (replaced when another style is applied). */
   deco?: "bg";
+  /** Which data block a preset element belongs to (lets a data layout replace it). */
+  slot?: "name" | "rows" | "photo" | "barcode" | "terms" | "dates";
 }
 
 export interface TextElement extends BaseElement {
@@ -38,7 +40,7 @@ export interface TextElement extends BaseElement {
   autoFit?: boolean;
 }
 
-export type ImageBinding = "none" | "photo" | "logo" | "signature";
+export type ImageBinding = "none" | "photo" | "logo" | "signature" | "stamp";
 export type ClipShape = "rect" | "circle" | "hexagon";
 
 export interface ImageElement extends BaseElement {
@@ -160,5 +162,6 @@ export interface CardData {
   photoUrl?: string | null;
   logoUrl?: string | null;
   signatureUrl?: string | null;
+  stampUrl?: string | null;
   qrValue?: string | null;
 }

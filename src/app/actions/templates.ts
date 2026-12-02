@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { blankDesign, starterLandscape, starterPortrait } from "@/lib/card/starters";
 import { buildPreset, PRESETS, type Orientation } from "@/lib/card/presets";
+import { DATA_LAYOUTS, type DataLayout } from "@/lib/card/layouts";
 import { getT } from "@/lib/i18n/server";
 import type { CardDesign } from "@/lib/card/types";
 import { mmToPx } from "@/lib/card/types";
@@ -24,9 +25,9 @@ export async function createTemplate(form: FormData) {
   let design: CardDesign;
   let w = widthMm;
   let h = heightMm;
-  const preset = kind.match(/^preset:(\d\d):(landscape|portrait)$/);
+  const preset = kind.match(/^preset:(\d\d):(landscape|portrait)(?::(classic|bilingual|compact))?$/);
   if (preset) {
-    design = buildPreset(preset[1], preset[2] as Orientation)!;
+    design = buildPreset(preset[1], preset[2] as Orientation, (preset[3] as DataLayout) ?? "classic")!;
     [w, h] = preset[2] === "landscape" ? [85.6, 54] : [54, 85.6];
   } else if (kind === "starter-landscape") {
     design = starterLandscape(primaryColor);
@@ -105,9 +106,16 @@ export async function setDefaultTemplate(id: string) {
   revalidatePath("/templates");
 }
 
+const LAYOUT_NAMES: Record<DataLayout, { km: string; en: string }> = {
+  classic: { km: "ធម្មតា", en: "Classic" },
+  bilingual: { km: "ពីរភាសា", en: "Bilingual" },
+  compact: { km: "សង្ខេប", en: "Compact" },
+};
+
 /** Add all 10 preset styles in both orientations (20 templates). */
-export async function installAllPresets() {
+export async function installAllPresets(layout: DataLayout = "classic") {
   await requireAdmin();
+  if (!DATA_LAYOUTS.includes(layout)) layout = "classic";
   const { lang } = await getT();
   const hasAny = (await prisma.cardTemplate.count()) > 0;
   let n = 0;
@@ -116,11 +124,11 @@ export async function installAllPresets() {
       const landscape = o === "landscape";
       await prisma.cardTemplate.create({
         data: {
-          name: `${lang === "km" ? "ម៉ូត" : "Style"} ${p.id} · ${lang === "km" ? p.km : p.en} (${landscape ? (lang === "km" ? "ផ្តេក" : "Landscape") : lang === "km" ? "បញ្ឈរ" : "Portrait"})`,
+          name: `${lang === "km" ? "ម៉ូត" : "Style"} ${p.id} · ${lang === "km" ? p.km : p.en} (${landscape ? (lang === "km" ? "ផ្តេក" : "Landscape") : lang === "km" ? "បញ្ឈរ" : "Portrait"}${layout === "classic" ? "" : ` · ${LAYOUT_NAMES[layout][lang]}`})`,
           widthMm: landscape ? 85.6 : 54,
           heightMm: landscape ? 54 : 85.6,
           orientation: o,
-          design: p.build(o) as object,
+          design: buildPreset(p.id, o, layout) as object,
           isDefault: !hasAny && n === 0,
         },
       });

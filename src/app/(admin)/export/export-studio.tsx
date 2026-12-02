@@ -46,6 +46,7 @@ export function ExportStudio({
   const [previewState, setPreview] = useState<{ key: string; front?: string; back?: string }>({ key: "" });
   const [previewIdx, setPreviewIdx] = useState(0);
   const [error, setError] = useState("");
+  const [issueDate, setIssueDate] = useState("");
 
   const template = templates.find((t) => t.id === templateId)!;
   const filtered = useMemo(() => {
@@ -64,7 +65,7 @@ export function ExportStudio({
     let alive = true;
     if (!previewEmp) return;
     const key = `${template.id}:${previewEmp.id}`;
-    const data = employeeToCardData(previewEmp, company);
+    const data = employeeToCardData(previewEmp, company, issueDate);
     Promise.all([
       renderSide(template.design, "front", data, { pixelRatio: 0.6 }),
       renderSide(template.design, "back", data, { pixelRatio: 0.6 }),
@@ -72,7 +73,7 @@ export function ExportStudio({
     return () => {
       alive = false;
     };
-  }, [template, previewEmp, company]);
+  }, [template, previewEmp, company, issueDate]);
 
   const preview = previewEmp && previewState.key === `${template.id}:${previewEmp.id}` ? previewState : { key: "" } as { key: string; front?: string; back?: string };
   const sideList: SideKey[] = sides === "both" ? ["front", "back"] : [sides];
@@ -82,7 +83,7 @@ export function ExportStudio({
       design: template.design,
       widthMm: template.widthMm,
       heightMm: template.heightMm,
-      items: chosen.map((e) => ({ fileBase: safeName(`${e.employeeCode}_${e.nameEn}`), data: employeeToCardData(e, company) })),
+      items: chosen.map((e) => ({ fileBase: safeName(`${e.employeeCode}_${e.nameEn}`), data: employeeToCardData(e, company, issueDate) })),
       sides: sideList,
       dpi,
       roundCorners,
@@ -233,6 +234,9 @@ export function ExportStudio({
               <option value={300}>{t("exp.dpi300")}</option>
               <option value={600}>{t("exp.dpi600")}</option>
             </Select>
+          </Field>
+          <Field label={t("exp.issueDate")} hint={t("exp.issueHint")}>
+            <Input type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} />
           </Field>
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" checked={roundCorners} onChange={(e) => setRoundCorners(e.target.checked)} /> {t("exp.round")}

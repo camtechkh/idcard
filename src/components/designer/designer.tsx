@@ -35,6 +35,7 @@ import {
   Hexagon,
   Shapes,
   SlidersHorizontal,
+  Stamp,
 } from "lucide-react";
 import { saveTemplate } from "@/app/actions/templates";
 import { uploadFile } from "@/components/image-upload";
@@ -422,6 +423,9 @@ export function Designer({ template, employees, company }: Props) {
           </button>
           <button className={tool} onClick={() => addElement({ type: "image", binding: "signature", fit: "contain", cornerRadius: 0, ...center(280, 90) } as CardElement)}>
             <PenLine className="h-5 w-5" /> {t("des.tool.signature")}
+          </button>
+          <button className={tool} onClick={() => addElement({ type: "image", binding: "stamp", fit: "contain", cornerRadius: 0, opacity: 0.9, ...center(150, 150) } as CardElement)}>
+            <Stamp className="h-5 w-5" /> {t("des.tool.stamp")}
           </button>
           <div className="my-1 h-px bg-slate-100" />
           <button className={tool} onClick={() => addElement({ type: "rect", fill: "#3b82f6", cornerRadius: 0, ...center(300, 160) } as CardElement)}>

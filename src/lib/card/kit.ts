@@ -93,8 +93,22 @@ export interface TS {
 
 // ---------- builder ----------
 
+type Slot = NonNullable<CardElement["slot"]>;
+
 export class Builder {
   els: CardElement[] = [];
+  private curSlot: Slot | undefined;
+
+  /** Tag every element created inside fn with a data slot. */
+  tag<T>(slot: Slot, fn: () => T): T {
+    const prev = this.curSlot;
+    this.curSlot = slot;
+    try {
+      return fn();
+    } finally {
+      this.curSlot = prev;
+    }
+  }
   constructor(
     public W: number,
     public H: number,
@@ -102,7 +116,7 @@ export class Builder {
   ) {}
 
   private base() {
-    return { id: uid(), rotation: 0, opacity: 1 };
+    return { id: uid(), rotation: 0, opacity: 1, ...(this.curSlot ? { slot: this.curSlot } : {}) };
   }
 
   /** Decorative vector in full-card coordinates (locked by default). */
@@ -182,6 +196,7 @@ export class Builder {
   image(x: number, y: number, w: number, h: number, binding: ImageElement["binding"], o: { shape?: ClipShape; stroke?: string; sw?: number; r?: number; fit?: ImageElement["fit"]; placeholder?: string; n?: string } = {}) {
     this.els.push({
       ...this.base(),
+      ...(binding === "photo" ? { slot: "photo" as const } : {}),
       type: "image",
       name: o.n ?? (binding === "photo" ? "Photo" : binding === "logo" ? "Logo" : binding === "signature" ? "Signature" : "Image"),
       x, y, width: w, height: h,
@@ -197,6 +212,10 @@ export class Builder {
   }
 
   barcode(x: number, y: number, w: number, h: number, o: { color?: string; bg?: string; box?: string; boxR?: number; pad?: number } = {}) {
+    return this.tag("barcode", () => this.barcodeInner(x, y, w, h, o));
+  }
+
+  private barcodeInner(x: number, y: number, w: number, h: number, o: { color?: string; bg?: string; box?: string; boxR?: number; pad?: number }) {
     const pad = o.pad ?? 14;
     if (o.box) this.rect(x, y, w, h, o.box, { r: o.boxR ?? 8, n: "Barcode box" });
     const el: BarcodeElement = {
@@ -326,6 +345,10 @@ export interface NameOpts {
 
 /** Employee name + position. Returns the y below the block. */
 export function nameBlock(b: Builder, x: number, y: number, w: number, o: NameOpts): number {
+  return b.tag("name", () => nameBlockInner(b, x, y, w, o));
+}
+
+function nameBlockInner(b: Builder, x: number, y: number, w: number, o: NameOpts): number {
   const c = COPY[b.lang];
   const km = b.lang === "km";
   const ns = o.nameSize ?? (km ? 46 : 54);
@@ -370,6 +393,10 @@ export interface RowsOpts {
 
 /** Label : value rows for ID, DOB, phone, email. */
 export function infoRows(b: Builder, x: number, y: number, o: RowsOpts) {
+  b.tag("rows", () => infoRowsInner(b, x, y, o));
+}
+
+function infoRowsInner(b: Builder, x: number, y: number, o: RowsOpts) {
   const c = COPY[b.lang];
   const lw = o.labelW ?? (b.lang === "km" ? 140 : 130);
   const rh = o.rowH ?? 44;
@@ -396,6 +423,10 @@ export interface TermsOpts {
 
 /** Terms title + bulleted conditions. Returns bottom y. */
 export function terms(b: Builder, x: number, y: number, w: number, o: TermsOpts): number {
+  return b.tag("terms", () => termsInner(b, x, y, w, o));
+}
+
+function termsInner(b: Builder, x: number, y: number, w: number, o: TermsOpts): number {
   const c = COPY[b.lang];
   const km = b.lang === "km";
   const ts = o.titleSize ?? (km ? 30 : 28);
@@ -426,6 +457,10 @@ export interface DatesOpts {
 
 /** Joined / expiry dates, signature slot, line and label. */
 export function datesAndSignature(b: Builder, x: number, y: number, w: number, o: DatesOpts) {
+  b.tag("dates", () => datesInner(b, x, y, w, o));
+}
+
+function datesInner(b: Builder, x: number, y: number, w: number, o: DatesOpts) {
   const c = COPY[b.lang];
   const s = o.size ?? 23;
   const lw = w * 0.56;

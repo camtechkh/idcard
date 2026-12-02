@@ -19,6 +19,7 @@ import {
   type Lang,
 } from "./kit";
 import { mmToPx, type CardDesign, type CardSide } from "./types";
+import { applyLayout, type DataLayout } from "./layouts";
 
 export type Orientation = "landscape" | "portrait";
 
@@ -279,7 +280,7 @@ function s06(o: Orientation): CardDesign {
     f.image(58, 208, 254, 254, "photo", { shape: "circle" });
     f.barcode(50, 505, 280, 82, { box: "#fff" });
     const y = nameBlock(f, 380, 185, 600, { nameColor: purple, posColor: pink });
-    f.rect(400, y + 8, 570, 205, lav, { r: 18, n: "Info box", locked: true });
+    f.tag("rows", () => f.rect(400, y + 8, 570, 205, lav, { r: 18, n: "Info box", locked: true }));
     infoRows(f, 430, y + 20, { labelColor: purple, valueColor: text, w: 520 });
     f.path(areaBottom(LW, LH, [[0, 600], [400, 620], [1011, 595]]), pink);
     f.path(areaBottom(LW, LH, [[0, 615], [400, 632], [1011, 610]]), purple, { gradient: violet });
@@ -302,7 +303,7 @@ function s06(o: Orientation): CardDesign {
     f.ellipse(164, 185, 310, 310, "#ffffff", { stroke: pink, sw: 10 });
     f.image(182, 203, 274, 274, "photo", { shape: "circle" });
     const y = nameBlock(f, 40, 520, 558, { nameColor: purple, posColor: pink });
-    f.rect(60, y + 6, 518, 200, lav, { r: 18, n: "Info box", locked: true });
+    f.tag("rows", () => f.rect(60, y + 6, 518, 200, lav, { r: 18, n: "Info box", locked: true }));
     infoRows(f, 85, y + 18, { labelColor: purple, valueColor: text, w: 480 });
     f.barcode(129, 885, 380, 80, { box: "#fff" });
     f.path(areaBottom(PW, PH, [[0, 985], [320, 995], [638, 975]]), purple, { gradient: violet });
@@ -551,6 +552,7 @@ export const PRESETS: Preset[] = [
   { id: "10", km: "ខៀវមេឃ & បៃតង", en: "Sky Blue & Teal", lang: "en", colors: ["#0b74d8", "#14b8a6"], build: s10 },
 ];
 
-export function buildPreset(id: string, o: Orientation): CardDesign | null {
-  return PRESETS.find((p) => p.id === id)?.build(o) ?? null;
+export function buildPreset(id: string, o: Orientation, layout: DataLayout = "classic"): CardDesign | null {
+  const p = PRESETS.find((x) => x.id === id);
+  return p ? applyLayout(p.build(o), layout, p.lang) : null;
 }

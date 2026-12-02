@@ -40,6 +40,12 @@ export interface AppSettings {
   companyEmail: string;
   logoUrl: string | null;
   signatureUrl: string | null;
+  stampUrl: string | null;
+  issuePlace: string;
+  issuePlaceKh: string;
+  signerName: string;
+  signerTitle: string;
+  signerTitleKh: string;
   primaryColor: string;
   appUrl: string; // base URL encoded in QR codes; empty → auto-detect
   publicFields: string[]; // fields shown to anonymous QR scanners
@@ -62,6 +68,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   companyEmail: "info@company.com",
   logoUrl: null,
   signatureUrl: null,
+  stampUrl: null,
+  issuePlace: "Phnom Penh",
+  issuePlaceKh: "ភ្នំពេញ",
+  signerName: "",
+  signerTitle: "General Manager",
+  signerTitleKh: "អគ្គនាយក",
   primaryColor: "#1d4ed8",
   appUrl: "",
   // Salary & private data hidden by default
@@ -110,6 +122,12 @@ export async function getCompanyInfo(s?: AppSettings): Promise<CompanyInfo> {
     companyEmail: settings.companyEmail,
     logoUrl: settings.logoUrl,
     signatureUrl: settings.signatureUrl,
+    stampUrl: settings.stampUrl,
+    issuePlace: settings.issuePlace,
+    issuePlaceKh: settings.issuePlaceKh,
+    signerName: settings.signerName,
+    signerTitle: settings.signerTitle,
+    signerTitleKh: settings.signerTitleKh,
     appUrl: await resolveAppUrl(settings),
   };
 }

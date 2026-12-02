@@ -7,7 +7,8 @@ import { CheckCircle2, Layers, Loader2, RectangleHorizontal, RectangleVertical, 
 import { createTemplate, installAllPresets } from "@/app/actions/templates";
 import { Button, Card } from "@/components/ui";
 import { sampleCardData, type CompanyInfo } from "@/lib/card/fields";
-import { PRESETS, type Orientation } from "@/lib/card/presets";
+import { buildPreset, PRESETS, type Orientation } from "@/lib/card/presets";
+import type { DataLayout } from "@/lib/card/layouts";
 import { renderSide } from "@/lib/card/render";
 import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,9 @@ export function Gallery({ company }: { company: CompanyInfo }) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const [orientation, setOrientation] = useState<Orientation>("landscape");
-  const [thumbs, setThumbs] = useState<Record<Orientation, Thumbs>>({ landscape: {}, portrait: {} });
+  const [layout, setLayout] = useState<DataLayout>("classic");
+  const [thumbs, setThumbs] = useState<Record<string, Thumbs>>({});
+  const tkey = `${orientation}:${layout}`;
   const [installing, startInstall] = useTransition();
   const [installed, setInstalled] = useState<number | null>(null);
 
@@ -39,25 +42,40 @@ export function Gallery({ company }: { company: CompanyInfo }) {
     (async () => {
       for (const p of PRESETS) {
         if (!alive) return;
-        const d = p.build(orientation);
+        const d = buildPreset(p.id, orientation, layout)!;
         const ratio = (orientation === "landscape" ? 520 : 330) / d.width;
         const [front, back] = await Promise.all([
           renderSide(d, "front", data, { pixelRatio: ratio, placeholders: true }),
           renderSide(d, "back", data, { pixelRatio: ratio, placeholders: true }),
         ]);
         if (!alive) return;
-        setThumbs((prev) => ({ ...prev, [orientation]: { ...prev[orientation], [p.id]: { front, back } } }));
+        setThumbs((prev) => ({ ...prev, [`${orientation}:${layout}`]: { ...prev[`${orientation}:${layout}`], [p.id]: { front, back } } }));
       }
     })();
     return () => {
       alive = false;
     };
-  }, [orientation, company]);
+  }, [orientation, layout, company]);
 
   const oLabel = orientation === "landscape" ? t("gal.landscape") : t("gal.portrait");
 
   return (
     <div>
+      <div className="mb-4 grid gap-2 sm:grid-cols-3">
+        {(["classic", "bilingual", "compact"] as const).map((l) => (
+          <button
+            key={l}
+            onClick={() => setLayout(l)}
+            className={cn(
+              "rounded-[var(--r-card)] border p-3 text-left transition",
+              layout === l ? "border-brand bg-brand/5 ring-2 ring-brand/20" : "border-slate-200 bg-white hover:border-slate-300",
+            )}
+          >
+            <div className="font-semibold">{t(`gal.layout.${l}`)}</div>
+            <div className="text-sm text-slate-500">{t(`gal.layout.${l}Desc`)}</div>
+          </button>
+        ))}
+      </div>
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1 rounded-lg bg-white p-1 shadow-sm ring-1 ring-slate-200">
           {(["landscape", "portrait"] as const).map((o) => (
@@ -77,7 +95,7 @@ export function Gallery({ company }: { company: CompanyInfo }) {
           disabled={installing}
           onClick={() =>
             startInstall(async () => {
-              const n = await installAllPresets();
+              const n = await installAllPresets(layout);
               setInstalled(n);
               router.refresh();
             })
@@ -94,7 +112,7 @@ export function Gallery({ company }: { company: CompanyInfo }) {
 
       <div className={cn("grid gap-5", orientation === "landscape" ? "lg:grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3")}>
         {PRESETS.map((p) => {
-          const th = thumbs[orientation][p.id];
+          const th = thumbs[tkey]?.[p.id];
           const name = `${t("gal.style", { id: p.id })} · ${lang === "km" ? p.km : p.en}`;
           return (
             <Card key={p.id} className="overflow-hidden">
@@ -106,11 +124,11 @@ export function Gallery({ company }: { company: CompanyInfo }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{name}</div>
-                  <div className="text-sm text-slate-500">{p.lang === "km" ? t("gal.khmer") : t("gal.english")} · {oLabel}</div>
+                  <div className="text-sm text-slate-500">{p.lang === "km" ? t("gal.khmer") : t("gal.english")} · {oLabel} · {t(`gal.layout.${layout}`)}</div>
                 </div>
                 <form action={createTemplate}>
-                  <input type="hidden" name="kind" value={`preset:${p.id}:${orientation}`} />
-                  <input type="hidden" name="name" value={`${name} (${oLabel})`} />
+                  <input type="hidden" name="kind" value={`preset:${p.id}:${orientation}:${layout}`} />
+                  <input type="hidden" name="name" value={`${name} (${oLabel}${layout === "classic" ? "" : ` · ${t(`gal.layout.${layout}`)}`})`} />
                   <UseButton />
                 </form>
               </div>

@@ -174,6 +174,7 @@ export function ElementProperties({
               <option value="photo">{t("p.src.photo")}</option>
               <option value="logo">{t("p.src.logo")}</option>
               <option value="signature">{t("p.src.signature")}</option>
+              <option value="stamp">{t("p.src.stamp")}</option>
               <option value="none">{t("p.src.none")}</option>
             </select>
           </Row>

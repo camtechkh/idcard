@@ -119,6 +119,35 @@ export function SettingsForm({ settings, fieldOptions, detectedUrl }: { settings
       </Card>
 
       <Card className="p-6">
+        <h2 className="font-semibold">{t("set.issue")}</h2>
+        <p className="mb-4 text-sm text-slate-500">{t("set.issueHint")}</p>
+        <div className="grid gap-5 sm:grid-cols-[160px_1fr]">
+          <Field label={t("set.stamp")} hint={t("set.stampHint")}>
+            <ImageUpload className="max-w-40" name="stampUrl" folder="logos" defaultValue={settings.stampUrl} aspect="aspect-square" label={t("set.stamp")} />
+          </Field>
+          <div className="grid content-start gap-4 sm:grid-cols-2">
+            <Field label={t("set.issuePlaceKh")}>
+              <Input name="issuePlaceKh" defaultValue={settings.issuePlaceKh} />
+            </Field>
+            <Field label={t("set.issuePlace")}>
+              <Input name="issuePlace" defaultValue={settings.issuePlace} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label={t("set.signerName")}>
+                <Input name="signerName" defaultValue={settings.signerName} />
+              </Field>
+            </div>
+            <Field label={t("set.signerTitleKh")}>
+              <Input name="signerTitleKh" defaultValue={settings.signerTitleKh} />
+            </Field>
+            <Field label={t("set.signerTitle")}>
+              <Input name="signerTitle" defaultValue={settings.signerTitle} />
+            </Field>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-6">
         <h2 className="mb-1 font-semibold">{t("set.qr")}</h2>
         <p className="mb-4 text-sm text-slate-500">{t("set.qrDesc")}</p>
         <Field label={t("set.appUrl")} hint={t("set.appUrlHint", { url: detectedUrl })}>

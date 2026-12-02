@@ -28,6 +28,12 @@ export const CARD_FIELDS: { key: string; km: string; en: string; sample: string 
   { key: "companyAddressKh", km: "អាសយដ្ឋានក្រុមហ៊ុន (ខ្មែរ)", en: "Company address (Khmer)", sample: "ផ្ទះលេខ ១២ ផ្លូវ ៣៤ រាជធានីភ្នំពេញ" },
   { key: "companyPhone", km: "ទូរស័ព្ទក្រុមហ៊ុន", en: "Company phone", sample: "023 000 000" },
   { key: "companyEmail", km: "អ៊ីមែលក្រុមហ៊ុន", en: "Company email", sample: "info@company.com" },
+  { key: "issueDate", km: "ថ្ងៃចេញកាត", en: "Issue date", sample: "02/12/2026" },
+  { key: "issuePlace", km: "កន្លែងចេញកាត (EN)", en: "Issue place (EN)", sample: "Phnom Penh" },
+  { key: "issuePlaceKh", km: "កន្លែងចេញកាត (ខ្មែរ)", en: "Issue place (Khmer)", sample: "ភ្នំពេញ" },
+  { key: "signerName", km: "ឈ្មោះអ្នកចុះហត្ថលេខា", en: "Signer name", sample: "Heng Sokha" },
+  { key: "signerTitle", km: "តួនាទីអ្នកចុះហត្ថលេខា (EN)", en: "Signer title (EN)", sample: "General Manager" },
+  { key: "signerTitleKh", km: "តួនាទីអ្នកចុះហត្ថលេខា (ខ្មែរ)", en: "Signer title (Khmer)", sample: "អគ្គនាយក" },
 ];
 
 export function fieldLabel(key: string, lang: "km" | "en"): string {
@@ -81,11 +87,30 @@ export interface CompanyInfo {
   companyEmail: string;
   logoUrl: string | null;
   signatureUrl: string | null;
+  stampUrl: string | null;
+  issuePlace: string;
+  issuePlaceKh: string;
+  signerName: string;
+  signerTitle: string;
+  signerTitleKh: string;
   appUrl: string;
 }
 
-export function companyFields(c: CompanyInfo): Record<string, string> {
+/** Card issue date: given date or today, as dd/mm/yyyy. */
+export function issueDateText(d?: string | null): string {
+  const date = d ? new Date(`${d}T00:00:00Z`) : new Date();
+  const s = Number.isNaN(date.getTime()) ? new Date() : date;
+  return `${String(s.getUTCDate()).padStart(2, "0")}/${String(s.getUTCMonth() + 1).padStart(2, "0")}/${s.getUTCFullYear()}`;
+}
+
+export function companyFields(c: CompanyInfo, issueDate?: string | null): Record<string, string> {
   return {
+    issueDate: issueDateText(issueDate),
+    issuePlace: c.issuePlace ?? "",
+    issuePlaceKh: c.issuePlaceKh ?? "",
+    signerName: c.signerName ?? "",
+    signerTitle: c.signerTitle ?? "",
+    signerTitleKh: c.signerTitleKh ?? "",
     companyName: c.companyName,
     companyNameKh: c.companyNameKh,
     companyTagline: c.companyTagline,
@@ -104,10 +129,11 @@ export function sampleCardData(c: CompanyInfo): CardData {
     fields: { ...SAMPLE_DATA.fields, ...companyFields(c) },
     logoUrl: c.logoUrl,
     signatureUrl: c.signatureUrl,
+    stampUrl: c.stampUrl,
   };
 }
 
-export function employeeToCardData(e: EmployeeDTO, company: CompanyInfo): CardData {
+export function employeeToCardData(e: EmployeeDTO, company: CompanyInfo, issueDate?: string | null): CardData {
   return {
     fields: {
       nameKh: e.nameKh,
@@ -127,11 +153,12 @@ export function employeeToCardData(e: EmployeeDTO, company: CompanyInfo): CardDa
       joinDate: formatDate(e.joinDate),
       expiryDate: formatDate(e.expiryDate),
       status: STATUS_LABEL[e.status]?.en ?? e.status,
-      ...companyFields(company),
+      ...companyFields(company, issueDate),
     },
     photoUrl: e.photoUrl,
     logoUrl: company.logoUrl,
     signatureUrl: company.signatureUrl,
+    stampUrl: company.stampUrl,
     qrValue: `${company.appUrl.replace(/\/$/, "")}/v/${e.qrToken}`,
   };
 }

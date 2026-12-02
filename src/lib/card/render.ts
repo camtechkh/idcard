@@ -45,6 +45,7 @@ export function resolveImageUrl(el: ImageElement, data: CardData): string | null
   if (el.binding === "photo") return data.photoUrl ?? null;
   if (el.binding === "logo") return data.logoUrl ?? null;
   if (el.binding === "signature") return data.signatureUrl ?? null;
+  if (el.binding === "stamp") return data.stampUrl ?? null;
   return el.src ?? null;
 }
 
@@ -166,6 +167,11 @@ async function buildImage(el: ImageElement, data: CardData, placeholders: boolea
         fill: el.placeholderColor ?? "#1f2937",
       }),
     );
+  }
+  else if (el.binding === "stamp" && placeholders) {
+    const s = Math.min(el.width, el.height);
+    clip.add(new Konva.Circle({ x: el.width / 2, y: el.height / 2, radius: s / 2 - 3, stroke: "#dc2626", strokeWidth: 3, dash: [8, 6], opacity: 0.45 }));
+    clip.add(new Konva.Text({ width: el.width, height: el.height, text: "STAMP", align: "center", verticalAlign: "middle", fontFamily: "Poppins", fontStyle: "bold", fontSize: s * 0.16, fill: "#dc2626", opacity: 0.45 }));
   }
   const sw = el.strokeWidth && el.stroke ? el.strokeWidth : 0;
   if (sw) {
