@@ -6,6 +6,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { newQrToken } from "@/lib/employees";
 import { requireAdmin } from "@/lib/session";
+import { getT } from "@/lib/i18n/server";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 const optDate = z
   .string()
@@ -17,19 +19,20 @@ const optStr = z
   .transform((v) => (v && v.trim() ? v.trim() : null));
 
 const EmployeeSchema = z.object({
-  employeeCode: z.string().trim().min(1, "សូមបញ្ចូលអត្តលេខ"),
-  nameKh: z.string().trim().min(1, "សូមបញ្ចូលឈ្មោះខ្មែរ"),
-  nameEn: z.string().trim().min(1, "សូមបញ្ចូលឈ្មោះអង់គ្លេស"),
+  employeeCode: z.string().trim().min(1, "form.err.code"),
+  nameKh: z.string().trim().min(1, "form.err.nameKh"),
+  nameEn: z.string().trim().min(1, "form.err.nameEn"),
   gender: z.enum(["MALE", "FEMALE", "OTHER"]),
   nationality: optStr,
   dateOfBirth: optDate,
   position: optStr,
+  positionKh: optStr,
   departmentId: optStr,
   salary: z
     .string()
     .optional()
     .transform((v) => (v && v.trim() ? v.trim() : null))
-    .refine((v) => v === null || /^\d+(\.\d{1,2})?$/.test(v), "ប្រាក់ខែមិនត្រឹមត្រូវ"),
+    .refine((v) => v === null || /^\d+(\.\d{1,2})?$/.test(v), "form.err.salary"),
   address: optStr,
   phone: optStr,
   email: optStr,
@@ -48,12 +51,16 @@ function parse(form: FormData) {
 export async function saveEmployee(_: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin();
   const id = form.get("id")?.toString() || null;
+  const { t } = await getT();
   const parsed = parse(form);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "ទិន្នន័យមិនត្រឹមត្រូវ" };
+  if (!parsed.success) {
+    const msg = parsed.error.issues[0]?.message;
+    return { error: msg?.startsWith("form.err.") ? t(msg as MessageKey) : t("form.err.invalid") };
+  }
   const data = parsed.data;
 
   const clash = await prisma.employee.findUnique({ where: { employeeCode: data.employeeCode }, select: { id: true } });
-  if (clash && clash.id !== id) return { error: `អត្តលេខ ${data.employeeCode} មានរួចហើយ` };
+  if (clash && clash.id !== id) return { error: t("form.err.duplicate", { code: data.employeeCode }) };
 
   if (id) {
     await prisma.employee.update({ where: { id }, data });

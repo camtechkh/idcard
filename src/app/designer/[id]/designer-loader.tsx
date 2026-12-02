@@ -10,7 +10,7 @@ const Designer = dynamic(() => import("@/components/designer/designer").then((m)
   ssr: false,
   loading: () => (
     <div className="flex h-screen items-center justify-center text-slate-500">
-      <Loader2 className="mr-2 h-5 w-5 animate-spin" /> កំពុងបើកកម្មវិធីរចនា...
+      <Loader2 className="mr-2 h-5 w-5 animate-spin" /> …
     </div>
   ),
 });

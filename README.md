@@ -10,13 +10,15 @@ Web App សម្រាប់គ្រប់គ្រងបុគ្គលិក
 
 | Module | មុខងារ |
 |---|---|
+| **ភាសា / Language** | ប្ដូរ ខ្មែរ ⇄ English បានគ្រប់ទំព័រ (Sidebar, Login, Settings) — រក្សាទុកក្នុង cookie |
+| **ម៉ូតកាតស្រាប់ ១០** | ម៉ូត 01–10 មានទាំងផ្តេក/បញ្ឈរ មុខ/ក្រោយ (៤០ ផ្ទាំង) · ម៉ូតសេស = ខ្មែរ, ម៉ូតគូ = អង់គ្លេស · ទំព័រ **គំរូកាត → ម៉ូតស្រាប់ ១០** ឬ “បន្ថែមទាំង ២០” |
 | **Dashboard** | ចំនួនបុគ្គលិក / សកម្ម / គំរូកាត / កាតបានបង្កើត, កាតជិតផុតកំណត់, បុគ្គលិកតាមផ្នែក |
 | **Employee Management** | បន្ថែម កែ លុប ស្វែងរក តម្រងតាមផ្នែក/ស្ថានភាព, រូបថត, Import ពី Excel (.xlsx) ជាមួយឯកសារគំរូ |
 | **Card Designer** | Drag & Drop អក្សរ Field រូបថត Logo រូបភាព QR រាង បន្ទាត់ Icon · ប្ដូរទំហំ/បង្វិល · ពុម្ពអក្សរខ្មែរ · មុខ/ក្រោយកាត · Layers (លាក់/ចាក់សោ/តម្រៀប) · Undo/Redo · Snap · មើលជាមុនជាមួយទិន្នន័យបុគ្គលិកពិត |
 | **Card Templates** | គំរូស្រាប់ (ផ្តេក/បញ្ឈរ), Upload រូបគំរូកាតជាផ្ទៃខាងក្រោយ (ឬជារូបយោងមិនបោះពុម្ព), ចម្លង, កំណត់លំនាំដើម |
 | **QR Verification** | QR ប្រើ Token សម្ងាត់ 24 តួ (មិនមែនអត្តលេខ) · ទំព័រ `/v/<token>` បង្ហាញ ត្រឹមត្រូវ/ផុតកំណត់/មិនសកម្ម · កំណត់ Field ដែលសាធារណជនឃើញ (ប្រាក់ខែ និងព័ត៌មានឯកជនលាក់ជាលំនាំដើម) · Admin ឃើញទាំងអស់ · ដកហូត QR ចាស់ពេលបាត់កាត |
 | **Export & Print** | PNG មួយៗ · ZIP · PDF (១ កាត/ទំព័រ) · PDF សន្លឹក A4 មាន crop marks (ក្រោយកាតត្រឡប់សម្រាប់ duplex) · បោះពុម្ពភ្លាម · 150/300/600 DPI |
-| **Settings** | ឈ្មោះ/Logo ក្រុមហ៊ុន, ពណ៌, URL សម្រាប់ QR, បុព្វបទអត្តលេខ, សុពលភាពកាត, ផ្នែកការងារ |
+| **Settings** | ឈ្មោះ ពាក្យស្លោក អាសយដ្ឋាន (ខ្មែរ/EN) ទូរស័ព្ទ អ៊ីមែល Logo ហត្ថលេខា, ពណ៌, URL សម្រាប់ QR, បុព្វបទអត្តលេខ, សុពលភាពកាត, ផ្នែកការងារ |
 
 ---
 
@@ -70,7 +72,7 @@ npm run dev                 # http://localhost:3000
 **Shortcut ក្នុង Designer:** Delete លុប · Ctrl+D ចម្លង · Ctrl+C/V · Ctrl+Z/Y · ព្រួញ (Shift=10px) · Ctrl+S រក្សាទុក · Esc ដកការជ្រើស
 
 ### ពុម្ពអក្សរខ្មែរ
-Kantumruy Pro, Battambang, Moul, Koulen, Noto Sans Khmer, Hanuman, Siemreap (Google Fonts — ផ្ទុកស្វ័យប្រវត្តិ)។ “Khmer OS Siemreap / Muol Light / Battambang” ប្រើបានលុះត្រាតែបានដំឡើងលើកុំព្យូទ័រដែលរចនា/Export។
+Kantumruy Pro, Battambang, Moul, Koulen, Noto Sans Khmer, Hanuman, Siemreap, Poppins, Great Vibes… (self-hosted តាម @fontsource — មិនពឹងលើ Google Fonts)។ “Khmer OS Siemreap / Muol Light / Battambang” ប្រើបានលុះត្រាតែបានដំឡើងលើកុំព្យូទ័រដែលរចនា/Export។
 
 ---
 
@@ -85,7 +87,10 @@ src/app/v/[token]       ទំព័រផ្ទៀងផ្ទាត់ QR (ស
 src/app/api/            upload, image proxy, Excel import/sample, auth
 src/app/actions/        Server Actions (CRUD)
 src/components/designer Konva canvas, properties panel, undo/redo
-src/lib/card/           design model, renderer, export (PNG/PDF/ZIP), starters, fonts
+src/lib/card/           design model, renderer, export (PNG/PDF/ZIP), fonts
+src/lib/card/kit.ts     toolkit (រលក, badge, info rows, terms, signature)
+src/lib/card/presets.ts ម៉ូតស្រាប់ ១០
+src/lib/i18n/           ខ្មែរ / English messages
 ```
 
 **Design model:** កាតរក្សាទុកជា JSON (`CardTemplate.design`) មាន `front`/`back` → `background` + `elements[]`។ កូអរដោនេគិតជា px នៅ 300 DPI (CR80 = 1011×638px) ដូច្នេះ Export 300 DPI គឺ 1:1។
@@ -95,6 +100,9 @@ src/lib/card/           design model, renderer, export (PNG/PDF/ZIP), starters, 
 - QR token ចៃដន្យ ~143 bits មិនទាក់ទងអត្តលេខ · ទំព័រ `/v/` មាន `noindex`
 - Upload: PNG/JPG/WEBP/GIF ≤ 4MB (មិនទទួល SVG)
 - Image proxy អនុញ្ញាតតែ Vercel Blob / Cloudinary (បន្ថែមបានតាម `IMAGE_PROXY_HOSTS`)
+
+## Update ពីកំណែមុន
+មាន migration ថ្មី (`positionKh`)។ Vercel រត់ `prisma migrate deploy` ដោយស្វ័យប្រវត្តិពេល Deploy។ នៅ Local៖ `npx prisma migrate deploy`។
 
 ## គំនិតបន្ថែមពេលក្រោយ
 អ្នកប្រើច្រើននាក់ និងតួនាទី (Admin/HR/Viewer) · Crop រូបថតក្នុងកម្មវិធី · Barcode · ប្រវត្តិកាតបាត់/ចេញថ្មី · ពហុក្រុមហ៊ុន

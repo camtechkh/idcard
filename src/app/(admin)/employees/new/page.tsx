@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
+import { getT } from "@/lib/i18n/server";
 import { PageHeader } from "@/components/ui";
 import { EmployeeForm } from "../employee-form";
 
 export default async function NewEmployeePage() {
-  const s = await getSettings();
+  const [s, { t, lang }] = await Promise.all([getSettings(), getT()]);
   const [departments, existing] = await Promise.all([
     prisma.department.findMany({ orderBy: { name: "asc" } }),
     prisma.employee.findMany({ where: { employeeCode: { startsWith: s.employeeCodePrefix } }, select: { employeeCode: true } }),
@@ -15,14 +16,14 @@ export default async function NewEmployeePage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title="បន្ថែមបុគ្គលិកថ្មី" />
+      <PageHeader title={t("emp.newTitle")} />
       <EmployeeForm
         initial={{
           employeeCode: `${s.employeeCodePrefix}${String(max + 1).padStart(4, "0")}`,
           joinDate: today.toISOString(),
           expiryDate: expiry.toISOString(),
         }}
-        departments={departments.map((d) => ({ id: d.id, name: d.nameKh ? `${d.nameKh} (${d.name})` : d.name }))}
+        departments={departments.map((d) => ({ id: d.id, name: d.nameKh ? (lang === "km" ? `${d.nameKh} (${d.name})` : `${d.name} (${d.nameKh})`) : d.name }))}
       />
     </div>
   );

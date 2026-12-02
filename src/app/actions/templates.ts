@@ -6,12 +6,14 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { blankDesign, starterLandscape, starterPortrait } from "@/lib/card/starters";
+import { buildPreset, PRESETS, type Orientation } from "@/lib/card/presets";
+import { getT } from "@/lib/i18n/server";
 import type { CardDesign } from "@/lib/card/types";
 import { mmToPx } from "@/lib/card/types";
 
 export async function createTemplate(form: FormData) {
   await requireAdmin();
-  const name = form.get("name")?.toString().trim() || "គំរូកាតថ្មី";
+  const name = form.get("name")?.toString().trim() || "New template";
   const kind = form.get("kind")?.toString() ?? "blank";
   const widthMm = Number(form.get("widthMm") ?? 85.6) || 85.6;
   const heightMm = Number(form.get("heightMm") ?? 54) || 54;
@@ -22,7 +24,11 @@ export async function createTemplate(form: FormData) {
   let design: CardDesign;
   let w = widthMm;
   let h = heightMm;
-  if (kind === "starter-landscape") {
+  const preset = kind.match(/^preset:(\d\d):(landscape|portrait)$/);
+  if (preset) {
+    design = buildPreset(preset[1], preset[2] as Orientation)!;
+    [w, h] = preset[2] === "landscape" ? [85.6, 54] : [54, 85.6];
+  } else if (kind === "starter-landscape") {
     design = starterLandscape(primaryColor);
     [w, h] = [85.6, 54];
   } else if (kind === "starter-portrait") {
@@ -35,7 +41,7 @@ export async function createTemplate(form: FormData) {
   if (bgFront) design.front.background = { ...design.front.background, imageUrl: bgFront, imageFit: "fill", borderRadius: 0 };
   if (bgBack) design.back.background = { ...design.back.background, imageUrl: bgBack, imageFit: "fill", borderRadius: 0 };
 
-  const t = await prisma.cardTemplate.create({
+  const created = await prisma.cardTemplate.create({
     data: {
       name,
       widthMm: w,
@@ -46,7 +52,7 @@ export async function createTemplate(form: FormData) {
     },
   });
   revalidatePath("/templates");
-  redirect(`/designer/${t.id}`);
+  redirect(`/designer/${created.id}`);
 }
 
 export async function saveTemplate(id: string, payload: { name: string; design: CardDesign; thumbnail?: string; widthMm: number; heightMm: number }) {
@@ -79,7 +85,7 @@ export async function duplicateTemplate(id: string) {
   const t = await prisma.cardTemplate.findUniqueOrThrow({ where: { id } });
   await prisma.cardTemplate.create({
     data: {
-      name: `${t.name} (ចម្លង)`,
+      name: `${t.name} ${(await getT()).t("tpl.copySuffix")}`,
       widthMm: t.widthMm,
       heightMm: t.heightMm,
       orientation: t.orientation,
@@ -97,4 +103,30 @@ export async function setDefaultTemplate(id: string) {
     prisma.cardTemplate.update({ where: { id }, data: { isDefault: true } }),
   ]);
   revalidatePath("/templates");
+}
+
+/** Add all 10 preset styles in both orientations (20 templates). */
+export async function installAllPresets() {
+  await requireAdmin();
+  const { lang } = await getT();
+  const hasAny = (await prisma.cardTemplate.count()) > 0;
+  let n = 0;
+  for (const p of PRESETS) {
+    for (const o of ["landscape", "portrait"] as Orientation[]) {
+      const landscape = o === "landscape";
+      await prisma.cardTemplate.create({
+        data: {
+          name: `${lang === "km" ? "ម៉ូត" : "Style"} ${p.id} · ${lang === "km" ? p.km : p.en} (${landscape ? (lang === "km" ? "ផ្តេក" : "Landscape") : lang === "km" ? "បញ្ឈរ" : "Portrait"})`,
+          widthMm: landscape ? 85.6 : 54,
+          heightMm: landscape ? 54 : 85.6,
+          orientation: o,
+          design: p.build(o) as object,
+          isDefault: !hasAny && n === 0,
+        },
+      });
+      n++;
+    }
+  }
+  revalidatePath("/templates");
+  return n;
 }

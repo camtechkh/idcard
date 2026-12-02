@@ -6,6 +6,7 @@ import { iconDataUrl } from "@/lib/icons";
 import { fillPlaceholders } from "./fields";
 import { ensureFonts } from "./fonts";
 import { designFonts } from "./starters";
+import { barcodeDataUrl, clipShapeOf, diamondPoints, gradientProps, hexagonPoints, shapeClip } from "./shapes";
 import type { CardBackground, CardData, CardDesign, CardElement, ImageElement, SideKey, TextElement } from "./types";
 
 // ---------- images ----------
@@ -43,6 +44,7 @@ export function loadImage(url: string | null | undefined): Promise<HTMLImageElem
 export function resolveImageUrl(el: ImageElement, data: CardData): string | null {
   if (el.binding === "photo") return data.photoUrl ?? null;
   if (el.binding === "logo") return data.logoUrl ?? null;
+  if (el.binding === "signature") return data.signatureUrl ?? null;
   return el.src ?? null;
 }
 
@@ -51,12 +53,7 @@ export function qrDataUrl(value: string, dark: string, light: string): Promise<s
   const key = `${value}|${dark}|${light}`;
   let p = qrCache.get(key);
   if (!p) {
-    p = QRCode.toDataURL(value || " ", {
-      errorCorrectionLevel: "M",
-      margin: 1,
-      width: 600,
-      color: { dark, light },
-    });
+    p = QRCode.toDataURL(value || " ", { errorCorrectionLevel: "M", margin: 1, width: 600, color: { dark, light } });
     qrCache.set(key, p);
   }
   return p;
@@ -80,7 +77,6 @@ export function fitImage(
     const ww = h * ir;
     return { x: (w - ww) / 2, y: 0, width: ww, height: h };
   }
-  // cover → crop source
   if (ir > br) {
     const cw = img.height * br;
     return { x: 0, y: 0, width: w, height: h, crop: { x: (img.width - cw) / 2, y: 0, width: cw, height: img.height } };
@@ -125,23 +121,9 @@ export function textProps(el: TextElement, data: CardData) {
   };
 }
 
-// ---------- clip helpers ----------
-
+/** Kept for callers that only need rounded / circular clipping. */
 export function roundedClip(w: number, h: number, r: number, circle?: boolean) {
-  return (ctx: Konva.Context) => {
-    ctx.beginPath();
-    if (circle) {
-      ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-    } else {
-      const rr = Math.max(0, Math.min(r, w / 2, h / 2));
-      ctx.moveTo(rr, 0);
-      ctx.arcTo(w, 0, w, h, rr);
-      ctx.arcTo(w, h, 0, h, rr);
-      ctx.arcTo(0, h, 0, 0, rr);
-      ctx.arcTo(0, 0, w, 0, rr);
-    }
-    ctx.closePath();
-  };
+  return shapeClip(circle ? "circle" : "rect", w, h, r);
 }
 
 // ---------- imperative renderer (export / thumbnails) ----------
@@ -150,15 +132,55 @@ async function buildBackground(bg: CardBackground, W: number, H: number, include
   const nodes: Konva.Node[] = [new Konva.Rect({ x: 0, y: 0, width: W, height: H, fill: bg.color })];
   if (bg.imageUrl && (includeGuide || !bg.imageAsGuide)) {
     const img = await loadImage(bg.imageUrl);
-    if (img) {
-      const f = fitImage(img, W, H, bg.imageFit);
-      nodes.push(new Konva.Image({ image: img, ...f, opacity: bg.imageAsGuide ? 0.5 : 1 }));
-    }
+    if (img) nodes.push(new Konva.Image({ image: img, ...fitImage(img, W, H, bg.imageFit), opacity: bg.imageAsGuide ? 0.5 : 1 }));
   }
   return nodes;
 }
 
-async function buildElement(el: CardElement, data: CardData): Promise<Konva.Node | null> {
+async function buildImage(el: ImageElement, data: CardData, placeholders: boolean): Promise<Konva.Group> {
+  const shape = clipShapeOf(el);
+  const outer = new Konva.Group({ x: el.x, y: el.y, rotation: el.rotation, opacity: el.opacity });
+  const clip = new Konva.Group({ clipFunc: shapeClip(shape, el.width, el.height, el.cornerRadius) });
+  outer.add(clip);
+  const img = await loadImage(resolveImageUrl(el, data));
+  if (img) {
+    clip.add(new Konva.Image({ image: img, ...fitImage(img, el.width, el.height, el.fit) }));
+  } else if (el.binding === "photo") {
+    clip.add(new Konva.Rect({ width: el.width, height: el.height, fill: "#e5e7eb" }));
+    // simple avatar silhouette
+    const s = Math.min(el.width, el.height);
+    clip.add(new Konva.Circle({ x: el.width / 2, y: el.height * 0.4, radius: s * 0.18, fill: "#9ca3af" }));
+    clip.add(new Konva.Ellipse({ x: el.width / 2, y: el.height * 0.95, radiusX: s * 0.34, radiusY: s * 0.3, fill: "#9ca3af" }));
+  } else if (el.binding === "logo") {
+    clip.add(new Konva.Line({ points: diamondPoints(el.width, el.height), closed: true, fill: el.placeholderColor ?? "#1d4ed8" }));
+  } else if (el.binding === "signature" && placeholders) {
+    clip.add(
+      new Konva.Text({
+        width: el.width,
+        height: el.height,
+        text: "Signature",
+        align: "center",
+        verticalAlign: "middle",
+        fontFamily: '"Great Vibes", cursive',
+        fontSize: el.height * 0.7,
+        fill: el.placeholderColor ?? "#1f2937",
+      }),
+    );
+  }
+  const sw = el.strokeWidth && el.stroke ? el.strokeWidth : 0;
+  if (sw) {
+    if (shape === "circle") {
+      outer.add(new Konva.Ellipse({ x: el.width / 2, y: el.height / 2, radiusX: el.width / 2 - sw / 2, radiusY: el.height / 2 - sw / 2, stroke: el.stroke, strokeWidth: sw }));
+    } else if (shape === "hexagon") {
+      outer.add(new Konva.Line({ points: hexagonPoints(el.width, el.height, sw / 2), closed: true, stroke: el.stroke, strokeWidth: sw, lineJoin: "round" }));
+    } else {
+      outer.add(new Konva.Rect({ x: sw / 2, y: sw / 2, width: el.width - sw, height: el.height - sw, cornerRadius: el.cornerRadius, stroke: el.stroke, strokeWidth: sw }));
+    }
+  }
+  return outer;
+}
+
+async function buildElement(el: CardElement, data: CardData, placeholders: boolean): Promise<Konva.Node | null> {
   if (el.hidden) return null;
   const common = { x: el.x, y: el.y, rotation: el.rotation, opacity: el.opacity };
   switch (el.type) {
@@ -169,11 +191,26 @@ async function buildElement(el: CardElement, data: CardData): Promise<Konva.Node
         ...common,
         width: el.width,
         height: el.height,
-        fill: el.fill,
+        ...gradientProps(el.fill, el.gradient, el.width, el.height, el.gradientAngle),
         stroke: el.strokeWidth ? el.stroke : undefined,
         strokeWidth: el.strokeWidth || 0,
         cornerRadius: el.cornerRadius,
       });
+    case "path": {
+      const g = new Konva.Group(common);
+      g.add(
+        new Konva.Path({
+          data: el.data,
+          scaleX: el.width / el.pathWidth,
+          scaleY: el.height / el.pathHeight,
+          ...gradientProps(el.fill, el.gradient, el.pathWidth, el.pathHeight, el.gradientAngle),
+          stroke: el.strokeWidth ? el.stroke : undefined,
+          strokeWidth: el.strokeWidth || 0,
+          strokeScaleEnabled: false,
+        }),
+      );
+      return g;
+    }
     case "ellipse":
       return new Konva.Ellipse({
         ...common,
@@ -203,26 +240,13 @@ async function buildElement(el: CardElement, data: CardData): Promise<Konva.Node
       const img = await loadImage(await qrDataUrl(data.qrValue, el.fill, el.background));
       return img ? new Konva.Image({ ...common, image: img, width: el.width, height: el.height }) : null;
     }
-    case "image": {
-      const group = new Konva.Group({ clipFunc: roundedClip(el.width, el.height, el.cornerRadius, el.circle) });
-      const img = await loadImage(resolveImageUrl(el, data));
-      if (img) {
-        group.add(new Konva.Image({ image: img, ...fitImage(img, el.width, el.height, el.fit) }));
-      } else if (el.binding === "photo") {
-        group.add(new Konva.Rect({ width: el.width, height: el.height, fill: "#e5e7eb" }));
-      }
-      const outer = new Konva.Group({ ...common });
-      outer.add(group);
-      if (el.strokeWidth && el.stroke) {
-        const sw = el.strokeWidth;
-        outer.add(
-          el.circle
-            ? new Konva.Ellipse({ x: el.width / 2, y: el.height / 2, radiusX: el.width / 2 - sw / 2, radiusY: el.height / 2 - sw / 2, stroke: el.stroke, strokeWidth: sw })
-            : new Konva.Rect({ x: sw / 2, y: sw / 2, width: el.width - sw, height: el.height - sw, cornerRadius: el.cornerRadius, stroke: el.stroke, strokeWidth: sw }),
-        );
-      }
-      return outer;
+    case "barcode": {
+      const url = barcodeDataUrl(fillPlaceholders(el.value, data.fields), el.color, el.background, el.showText);
+      const img = await loadImage(url);
+      return img ? new Konva.Image({ ...common, image: img, width: el.width, height: el.height }) : null;
     }
+    case "image":
+      return buildImage(el, data, placeholders);
   }
 }
 
@@ -233,15 +257,12 @@ export interface RenderOptions {
   roundCorners?: boolean;
   mimeType?: "image/png" | "image/jpeg";
   quality?: number;
+  /** Draw placeholder art for empty slots (e.g. "Signature") – previews only. */
+  placeholders?: boolean;
 }
 
-export async function renderSide(
-  design: CardDesign,
-  sideKey: SideKey,
-  data: CardData,
-  opts: RenderOptions = {},
-): Promise<string> {
-  await ensureFonts(designFonts(design));
+export async function renderSide(design: CardDesign, sideKey: SideKey, data: CardData, opts: RenderOptions = {}): Promise<string> {
+  await ensureFonts([...designFonts(design), "Great Vibes"]);
   const side = design[sideKey];
   const W = design.width;
   const H = design.height;
@@ -251,36 +272,33 @@ export async function renderSide(
   stage.add(layer);
 
   const root = new Konva.Group(
-    opts.roundCorners !== false && side.background.borderRadius
-      ? { clipFunc: roundedClip(W, H, side.background.borderRadius) }
-      : {},
+    opts.roundCorners !== false && side.background.borderRadius ? { clipFunc: shapeClip("rect", W, H, side.background.borderRadius) } : {},
   );
   layer.add(root);
   for (const n of await buildBackground(side.background, W, H, !!opts.includeGuide)) root.add(n as Konva.Shape);
   for (const el of side.elements) {
-    const n = await buildElement(el, data);
+    const n = await buildElement(el, data, !!opts.placeholders);
     if (n) root.add(n as Konva.Shape);
   }
   if (side.background.borderWidth) {
     const bw = side.background.borderWidth;
     root.add(
-      new Konva.Rect({
-        x: bw / 2,
-        y: bw / 2,
-        width: W - bw,
-        height: H - bw,
-        stroke: side.background.borderColor,
-        strokeWidth: bw,
-        cornerRadius: side.background.borderRadius,
-      }),
+      new Konva.Rect({ x: bw / 2, y: bw / 2, width: W - bw, height: H - bw, stroke: side.background.borderColor, strokeWidth: bw, cornerRadius: side.background.borderRadius }),
     );
   }
   layer.draw();
-  const url = stage.toDataURL({
-    pixelRatio: opts.pixelRatio ?? 1,
-    mimeType: opts.mimeType ?? "image/png",
-    quality: opts.quality ?? 0.95,
-  });
+  const url = stage.toDataURL({ pixelRatio: opts.pixelRatio ?? 1, mimeType: opts.mimeType ?? "image/png", quality: opts.quality ?? 0.95 });
   stage.destroy();
   return url;
+}
+
+/** Field names instead of values (designer "Fields" toggle). */
+export const RAW_FIELDS: Record<string, string> = new Proxy({} as Record<string, string>, {
+  get: (_, k) => (typeof k === "string" ? `{{${k}}}` : undefined),
+});
+
+/** Element content drawn at the origin – the designer wraps it in a draggable group. */
+export async function buildElementContent(el: CardElement, data: CardData, opts: { placeholders?: boolean; rawText?: boolean } = {}) {
+  const d = opts.rawText ? { ...data, fields: RAW_FIELDS } : data;
+  return buildElement({ ...el, x: 0, y: 0, rotation: 0, opacity: 1, hidden: false } as CardElement, d, opts.placeholders ?? true);
 }

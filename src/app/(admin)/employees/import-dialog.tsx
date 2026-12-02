@@ -4,9 +4,11 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, FileSpreadsheet, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/client";
 
 export function ImportDialog() {
   const router = useRouter();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ created: number; updated: number; errors: string[] } | null>(null);
@@ -34,25 +36,25 @@ export function ImportDialog() {
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        <FileSpreadsheet className="h-4 w-4" /> Import Excel
+        <FileSpreadsheet className="h-4 w-4" /> {t("import.button")}
       </Button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setOpen(false)}>
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Import បុគ្គលិកពី Excel</h2>
+              <h2 className="text-lg font-bold">{t("import.title")}</h2>
               <button onClick={() => setOpen(false)}>
                 <X className="h-5 w-5 text-slate-500" />
               </button>
             </div>
             <ol className="mb-4 list-decimal space-y-1 pl-5 text-sm text-slate-600">
-              <li>ទាញយកឯកសារគំរូ ហើយបំពេញទិន្នន័យ (ជួរទី ១ ជាក្បាលតារាង)។</li>
-              <li>ជួរឈរ <b>អត្តលេខ</b>, <b>ឈ្មោះខ្មែរ</b>, <b>ឈ្មោះអង់គ្លេស</b> ត្រូវតែមាន។</li>
-              <li>បើអត្តលេខមានរួចហើយ ទិន្នន័យនឹងត្រូវបានធ្វើបច្ចុប្បន្នភាព។</li>
+              <li>{t("import.step1")}</li>
+              <li>{t("import.step2")}</li>
+              <li>{t("import.step3")}</li>
             </ol>
             <a href="/api/employees/sample">
               <Button variant="secondary" className="mb-4 w-full">
-                <Download className="h-4 w-4" /> ទាញយកឯកសារគំរូ (.xlsx)
+                <Download className="h-4 w-4" /> {t("import.download")}
               </Button>
             </a>
             <div
@@ -65,14 +67,14 @@ export function ImportDialog() {
               }}
             >
               {busy ? <Loader2 className="h-8 w-8 animate-spin text-brand" /> : <FileSpreadsheet className="h-8 w-8 text-emerald-600" />}
-              <span className="text-sm text-slate-600">{busy ? "កំពុង Import..." : "ចុច ឬ ទម្លាក់ឯកសារ .xlsx នៅទីនេះ"}</span>
+              <span className="text-sm text-slate-600">{busy ? t("import.busy") : t("import.drop")}</span>
             </div>
             <input ref={input} type="file" accept=".xlsx" hidden onChange={(e) => upload(e.target.files?.[0])} />
             {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
             {result && (
               <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
                 <p>
-                  ✅ បង្កើតថ្មី <b>{result.created}</b> · ធ្វើបច្ចុប្បន្នភាព <b>{result.updated}</b>
+                  ✅ {t("import.result", { c: result.created, u: result.updated })}
                 </p>
                 {result.errors.length > 0 && (
                   <ul className="mt-2 max-h-40 list-disc overflow-auto pl-5 text-red-600">

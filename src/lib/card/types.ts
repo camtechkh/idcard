@@ -4,7 +4,7 @@
 export const DESIGN_DPI = 300;
 export const mmToPx = (mm: number) => Math.round((mm / 25.4) * DESIGN_DPI);
 
-export type ElementType = "text" | "image" | "qr" | "rect" | "ellipse" | "line" | "icon";
+export type ElementType = "text" | "image" | "qr" | "rect" | "ellipse" | "line" | "icon" | "path" | "barcode";
 
 export interface BaseElement {
   id: string;
@@ -36,7 +36,8 @@ export interface TextElement extends BaseElement {
   autoFit?: boolean;
 }
 
-export type ImageBinding = "none" | "photo" | "logo";
+export type ImageBinding = "none" | "photo" | "logo" | "signature";
+export type ClipShape = "rect" | "circle" | "hexagon";
 
 export interface ImageElement extends BaseElement {
   type: "image";
@@ -46,8 +47,11 @@ export interface ImageElement extends BaseElement {
   cornerRadius: number;
   stroke?: string;
   strokeWidth?: number;
-  /** Clip to a circle instead of a (rounded) rectangle. */
+  /** Clip to a circle instead of a (rounded) rectangle. (legacy – prefer clipShape) */
   circle?: boolean;
+  clipShape?: ClipShape;
+  /** Colour of the default diamond mark drawn when a logo binding has no logo. */
+  placeholderColor?: string;
 }
 
 export interface QrElement extends BaseElement {
@@ -59,6 +63,9 @@ export interface QrElement extends BaseElement {
 export interface RectElement extends BaseElement {
   type: "rect";
   fill: string;
+  /** Optional second colour → linear gradient fill → gradient. */
+  gradient?: string;
+  gradientAngle?: number;
   stroke?: string;
   strokeWidth?: number;
   cornerRadius: number;
@@ -85,6 +92,29 @@ export interface IconElement extends BaseElement {
   strokeWidth: number;
 }
 
+/** Free-form vector shape (waves, polygons…). `data` is SVG path data in a
+ *  pathWidth × pathHeight coordinate space, scaled to the element box. */
+export interface PathElement extends BaseElement {
+  type: "path";
+  data: string;
+  pathWidth: number;
+  pathHeight: number;
+  fill: string;
+  gradient?: string;
+  gradientAngle?: number;
+  stroke?: string;
+  strokeWidth?: number;
+}
+
+export interface BarcodeElement extends BaseElement {
+  type: "barcode";
+  /** Value template, usually "{{employeeCode}}". */
+  value: string;
+  color: string;
+  background: string;
+  showText?: boolean;
+}
+
 export type CardElement =
   | TextElement
   | ImageElement
@@ -92,7 +122,9 @@ export type CardElement =
   | RectElement
   | EllipseElement
   | LineElement
-  | IconElement;
+  | IconElement
+  | PathElement
+  | BarcodeElement;
 
 export interface CardBackground {
   color: string;
@@ -125,5 +157,6 @@ export interface CardData {
   fields: Record<string, string>;
   photoUrl?: string | null;
   logoUrl?: string | null;
+  signatureUrl?: string | null;
   qrValue?: string | null;
 }

@@ -1,29 +1,37 @@
 import "server-only";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
+import type { CompanyInfo } from "@/lib/card/fields";
 
 export const PUBLIC_FIELD_OPTIONS = [
-  { key: "photo", label: "រូបថត" },
-  { key: "nameKh", label: "ឈ្មោះខ្មែរ" },
-  { key: "nameEn", label: "ឈ្មោះអង់គ្លេស" },
-  { key: "employeeCode", label: "អត្តលេខ" },
-  { key: "position", label: "មុខតំណែង" },
-  { key: "department", label: "ផ្នែក" },
-  { key: "gender", label: "ភេទ" },
-  { key: "nationality", label: "សញ្ជាតិ" },
-  { key: "joinDate", label: "ថ្ងៃចូលបម្រើការងារ" },
-  { key: "expiryDate", label: "ថ្ងៃផុតកំណត់កាត" },
-  { key: "phone", label: "លេខទូរស័ព្ទ" },
-  { key: "email", label: "អ៊ីមែល" },
-  { key: "dateOfBirth", label: "ថ្ងៃខែឆ្នាំកំណើត" },
-  { key: "address", label: "អាសយដ្ឋាន" },
-  { key: "salary", label: "ប្រាក់ខែ" },
+  { key: "photo" },
+  { key: "nameKh" },
+  { key: "nameEn" },
+  { key: "employeeCode" },
+  { key: "position" },
+  { key: "department" },
+  { key: "gender" },
+  { key: "nationality" },
+  { key: "joinDate" },
+  { key: "expiryDate" },
+  { key: "phone" },
+  { key: "email" },
+  { key: "dateOfBirth" },
+  { key: "address" },
+  { key: "salary" },
 ] as const;
 
 export interface AppSettings {
   companyName: string;
   companyNameKh: string;
+  companyTagline: string;
+  companyTaglineKh: string;
+  companyAddress: string;
+  companyAddressKh: string;
+  companyPhone: string;
+  companyEmail: string;
   logoUrl: string | null;
+  signatureUrl: string | null;
   primaryColor: string;
   appUrl: string; // base URL encoded in QR codes; empty → auto-detect
   publicFields: string[]; // fields shown to anonymous QR scanners
@@ -34,7 +42,14 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   companyName: "My Company Co., Ltd.",
   companyNameKh: "ក្រុមហ៊ុន ខ្ញុំ ឯ.ក",
+  companyTagline: "Your tagline goes here",
+  companyTaglineKh: "ពាក្យស្លោកក្រុមហ៊ុន",
+  companyAddress: "No. 12, Street 34, Phnom Penh",
+  companyAddressKh: "ផ្ទះលេខ ១២ ផ្លូវ ៣៤ រាជធានីភ្នំពេញ",
+  companyPhone: "023 000 000",
+  companyEmail: "info@company.com",
   logoUrl: null,
+  signatureUrl: null,
   primaryColor: "#1d4ed8",
   appUrl: "",
   // Salary & private data hidden by default
@@ -67,4 +82,21 @@ export async function resolveAppUrl(s?: AppSettings): Promise<string> {
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
+}
+
+export async function getCompanyInfo(s?: AppSettings): Promise<CompanyInfo> {
+  const settings = s ?? (await getSettings());
+  return {
+    companyName: settings.companyName,
+    companyNameKh: settings.companyNameKh,
+    companyTagline: settings.companyTagline,
+    companyTaglineKh: settings.companyTaglineKh,
+    companyAddress: settings.companyAddress,
+    companyAddressKh: settings.companyAddressKh,
+    companyPhone: settings.companyPhone,
+    companyEmail: settings.companyEmail,
+    logoUrl: settings.logoUrl,
+    signatureUrl: settings.signatureUrl,
+    appUrl: await resolveAppUrl(settings),
+  };
 }

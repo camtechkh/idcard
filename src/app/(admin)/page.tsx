@@ -2,9 +2,11 @@ import Link from "next/link";
 import { CreditCard, Printer, Shapes, UserCheck, UserPlus, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { Badge, Button, Card, PageHeader } from "@/components/ui";
-import { formatDate, requestTime, STATUS_LABEL } from "@/lib/utils";
+import { formatDate, lk, requestTime, STATUS_LABEL } from "@/lib/utils";
+import { getT } from "@/lib/i18n/server";
 
 export default async function Dashboard() {
+  const { t, lang } = await getT();
   const soon = new Date(requestTime() + 30 * 86400_000);
   const [total, active, templates, issued, expiring, recent, byDept, issuedThisMonth] = await Promise.all([
     prisma.employee.count(),
@@ -21,27 +23,27 @@ export default async function Dashboard() {
   const maxDept = Math.max(1, ...byDept.map((d) => d._count.employees));
 
   const stats = [
-    { label: "បុគ្គលិកសរុប", value: total, icon: Users, tone: "bg-blue-50 text-blue-700" },
-    { label: "កំពុងបម្រើការងារ", value: active, icon: UserCheck, tone: "bg-emerald-50 text-emerald-700" },
-    { label: "គំរូកាត", value: templates, icon: Shapes, tone: "bg-violet-50 text-violet-700" },
-    { label: "កាតបានបង្កើត", value: issued, icon: CreditCard, tone: "bg-amber-50 text-amber-700", sub: `ខែនេះ ${issuedThisMonth}` },
+    { label: t("dash.total"), value: total, icon: Users, tone: "bg-blue-50 text-blue-700" },
+    { label: t("dash.active"), value: active, icon: UserCheck, tone: "bg-emerald-50 text-emerald-700" },
+    { label: t("dash.templates"), value: templates, icon: Shapes, tone: "bg-violet-50 text-violet-700" },
+    { label: t("dash.issued"), value: issued, icon: CreditCard, tone: "bg-amber-50 text-amber-700", sub: t("dash.thisMonth", { n: issuedThisMonth }) },
   ];
 
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title="ផ្ទាំងគ្រប់គ្រង"
-        subtitle="សង្ខេបចំនួនបុគ្គលិក និងកាតដែលបានបង្កើត"
+        title={t("dash.title")}
+        subtitle={t("dash.subtitle")}
         actions={
           <>
             <Link href="/employees/new">
               <Button variant="outline">
-                <UserPlus className="h-4 w-4" /> បន្ថែមបុគ្គលិក
+                <UserPlus className="h-4 w-4" /> {t("dash.addEmployee")}
               </Button>
             </Link>
             <Link href="/export">
               <Button>
-                <Printer className="h-4 w-4" /> បង្កើតកាត
+                <Printer className="h-4 w-4" /> {t("dash.makeCards")}
               </Button>
             </Link>
           </>
@@ -63,18 +65,18 @@ export default async function Dashboard() {
 
       {expiring > 0 && (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          មានបុគ្គលិក <b>{expiring}</b> នាក់ដែលកាតនឹងផុតកំណត់ក្នុងរយៈពេល ៣០ ថ្ងៃខាងមុខ (ឬផុតរួចហើយ)។
+          {t("dash.expiring", { n: expiring })}
         </div>
       )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <Card className="p-5 lg:col-span-3">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold">បុគ្គលិកថ្មីៗ</h2>
-            <Link href="/employees" className="text-sm text-brand hover:underline">មើលទាំងអស់</Link>
+            <h2 className="font-semibold">{t("dash.recent")}</h2>
+            <Link href="/employees" className="text-sm text-brand hover:underline">{t("dash.viewAll")}</Link>
           </div>
           {recent.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">មិនទាន់មានបុគ្គលិក។ ចាប់ផ្ដើមដោយបន្ថែម ឬ Import ពី Excel។</p>
+            <p className="py-8 text-center text-sm text-slate-500">{t("dash.empty")}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {recent.map((e) => (
@@ -89,12 +91,12 @@ export default async function Dashboard() {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{e.nameKh} · {e.nameEn}</div>
+                      <div className="truncate text-sm font-medium">{lang === "km" ? `${e.nameKh} · ${e.nameEn}` : `${e.nameEn} · ${e.nameKh}`}</div>
                       <div className="truncate text-xs text-slate-500">
                         {e.employeeCode} · {e.position ?? "—"} · {e.department?.name ?? "—"}
                       </div>
                     </div>
-                    <Badge className={STATUS_LABEL[e.status].color}>{STATUS_LABEL[e.status].kh}</Badge>
+                    <Badge className={STATUS_LABEL[e.status].color}>{STATUS_LABEL[e.status][lk(lang)]}</Badge>
                     <span className="hidden w-24 text-right text-xs text-slate-400 sm:block">{formatDate(e.createdAt)}</span>
                   </Link>
                 </li>
@@ -104,15 +106,15 @@ export default async function Dashboard() {
         </Card>
 
         <Card className="p-5 lg:col-span-2">
-          <h2 className="mb-4 font-semibold">បុគ្គលិកតាមផ្នែក</h2>
+          <h2 className="mb-4 font-semibold">{t("dash.byDept")}</h2>
           {byDept.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">មិនទាន់មានផ្នែក</p>
+            <p className="py-8 text-center text-sm text-slate-500">{t("dash.noDept")}</p>
           ) : (
             <ul className="space-y-3">
               {byDept.map((d) => (
                 <li key={d.id}>
                   <div className="mb-1 flex justify-between text-sm">
-                    <span>{d.nameKh || d.name}</span>
+                    <span>{lang === "km" ? d.nameKh || d.name : d.name}</span>
                     <span className="tabular-nums text-slate-500">{d._count.employees}</span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-100">

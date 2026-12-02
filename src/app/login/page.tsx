@@ -4,9 +4,12 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IdCard, Loader2 } from "lucide-react";
 import { Button, Input, Label } from "@/components/ui";
+import { LangSwitch } from "@/components/lang-switch";
+import { useI18n } from "@/lib/i18n/client";
 
 function LoginForm() {
   const router = useRouter();
+  const { t } = useI18n();
   const next = useSearchParams().get("next") || "/";
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -26,7 +29,7 @@ function LoginForm() {
       router.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/");
       router.refresh();
     } else {
-      setError((await res.json()).error ?? "Login failed");
+      setError(t("login.wrong"));
     }
   }
 
@@ -36,14 +39,15 @@ function LoginForm() {
         <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-700 text-white">
           <IdCard className="h-7 w-7" />
         </div>
-        <h1 className="text-xl font-bold">Employee ID Card System</h1>
-        <p className="text-sm text-slate-500">ចូលប្រើប្រព័ន្ធគ្រប់គ្រងកាតបុគ្គលិក</p>
+        <h1 className="text-xl font-bold">{t("app.name")}</h1>
+        <p className="text-sm text-slate-500">{t("login.subtitle")}</p>
       </div>
-      <Label htmlFor="pw">ពាក្យសម្ងាត់ Admin</Label>
+      <Label htmlFor="pw">{t("login.password")}</Label>
       <Input id="pw" type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      <LangSwitch className="mt-6" />
       <Button className="mt-5 w-full bg-blue-700 hover:bg-blue-800" disabled={busy || !password}>
-        {busy && <Loader2 className="h-4 w-4 animate-spin" />} ចូល
+        {busy && <Loader2 className="h-4 w-4 animate-spin" />} {t("login.submit")}
       </Button>
     </form>
   );

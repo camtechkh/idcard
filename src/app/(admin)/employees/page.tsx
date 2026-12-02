@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { Button, PageHeader } from "@/components/ui";
 import { EmployeeTable } from "./employee-table";
 import { ImportDialog } from "./import-dialog";
+import { getT } from "@/lib/i18n/server";
 
 export default async function EmployeesPage({
   searchParams,
@@ -12,6 +13,7 @@ export default async function EmployeesPage({
   searchParams: Promise<{ q?: string; dept?: string; status?: string }>;
 }) {
   const { q = "", dept = "", status = "" } = await searchParams;
+  const { t, lang } = await getT();
   const where: Prisma.EmployeeWhereInput = {
     ...(q
       ? {
@@ -35,14 +37,14 @@ export default async function EmployeesPage({
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
-        title="គ្រប់គ្រងបុគ្គលិក"
-        subtitle={`សរុប ${employees.length} នាក់`}
+        title={t("emp.title")}
+        subtitle={t("emp.total", { n: employees.length })}
         actions={
           <>
             <ImportDialog />
             <Link href="/employees/new">
               <Button>
-                <UserPlus className="h-4 w-4" /> បន្ថែមបុគ្គលិក
+                <UserPlus className="h-4 w-4" /> {t("emp.add")}
               </Button>
             </Link>
           </>
@@ -55,13 +57,13 @@ export default async function EmployeesPage({
           nameKh: e.nameKh,
           nameEn: e.nameEn,
           photoUrl: e.photoUrl,
-          position: e.position,
-          department: e.department?.nameKh || e.department?.name || null,
+          position: lang === "km" ? e.positionKh || e.position : e.position || e.positionKh,
+          department: (lang === "km" ? e.department?.nameKh || e.department?.name : e.department?.name) || null,
           phone: e.phone,
           status: e.status,
           expiryDate: e.expiryDate?.toISOString() ?? null,
         }))}
-        departments={departments.map((d) => ({ id: d.id, name: d.nameKh || d.name }))}
+        departments={departments.map((d) => ({ id: d.id, name: lang === "km" ? d.nameKh || d.name : d.name }))}
         filters={{ q, dept, status }}
       />
     </div>

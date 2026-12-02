@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IdCard, LayoutDashboard, LogOut, Printer, Settings, Shapes, Users } from "lucide-react";
+import { LangSwitch } from "@/components/lang-switch";
+import { useI18n } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { href: "/", label: "ផ្ទាំងគ្រប់គ្រង", sub: "Dashboard", icon: LayoutDashboard },
-  { href: "/employees", label: "បុគ្គលិក", sub: "Employees", icon: Users },
-  { href: "/templates", label: "គំរូកាត & រចនា", sub: "Templates & Designer", icon: Shapes },
-  { href: "/export", label: "ទាញយក & បោះពុម្ព", sub: "Export & Print", icon: Printer },
-  { href: "/settings", label: "ការកំណត់", sub: "Settings", icon: Settings },
+const NAV: { href: string; key: MessageKey; icon: typeof Users }[] = [
+  { href: "/", key: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/employees", key: "nav.employees", icon: Users },
+  { href: "/templates", key: "nav.templates", icon: Shapes },
+  { href: "/export", key: "nav.export", icon: Printer },
+  { href: "/settings", key: "nav.settings", icon: Settings },
 ];
 
 export function Sidebar({ companyName, logoUrl }: { companyName: string; logoUrl: string | null }) {
   const path = usePathname();
+  const { t } = useI18n();
   return (
     <aside className="no-print sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5">
@@ -27,7 +31,7 @@ export function Sidebar({ companyName, logoUrl }: { companyName: string; logoUrl
           </div>
         )}
         <div className="min-w-0">
-          <div className="truncate text-sm font-bold">ID Card System</div>
+          <div className="truncate text-sm font-bold">{t("app.name")}</div>
           <div className="truncate text-xs text-slate-500">{companyName}</div>
         </div>
       </div>
@@ -44,19 +48,19 @@ export function Sidebar({ companyName, logoUrl }: { companyName: string; logoUrl
               )}
             >
               <n.icon className="h-[18px] w-[18px]" />
-              <div className="leading-tight">
-                <div>{n.label}</div>
-                <div className="text-[11px] font-normal text-slate-400">{n.sub}</div>
-              </div>
+              {t(n.key)}
             </Link>
           );
         })}
       </nav>
-      <form action="/api/auth/logout" method="post" className="border-t border-slate-100 p-3">
-        <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-100">
-          <LogOut className="h-[18px] w-[18px]" /> ចាកចេញ
-        </button>
-      </form>
+      <div className="space-y-2 border-t border-slate-100 p-3">
+        <LangSwitch />
+        <form action="/api/auth/logout" method="post">
+          <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-100">
+            <LogOut className="h-[18px] w-[18px]" /> {t("nav.logout")}
+          </button>
+        </form>
+      </div>
     </aside>
   );
 }

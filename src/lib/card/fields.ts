@@ -2,31 +2,44 @@ import { formatDate, GENDER_LABEL, STATUS_LABEL } from "@/lib/utils";
 import type { CardData } from "./types";
 
 /** Fields that can be dropped onto a card as {{key}} placeholders. */
-export const CARD_FIELDS: { key: string; label: string; sample: string }[] = [
-  { key: "nameKh", label: "ឈ្មោះខ្មែរ", sample: "សុខ សុភា" },
-  { key: "nameEn", label: "ឈ្មោះអង់គ្លេស", sample: "SOK SOPHEA" },
-  { key: "employeeCode", label: "អត្តលេខ", sample: "EMP-0001" },
-  { key: "position", label: "មុខតំណែង", sample: "Accountant" },
-  { key: "department", label: "ផ្នែក (EN)", sample: "Finance" },
-  { key: "departmentKh", label: "ផ្នែក (ខ្មែរ)", sample: "ហិរញ្ញវត្ថុ" },
-  { key: "gender", label: "ភេទ (EN)", sample: "Female" },
-  { key: "genderKh", label: "ភេទ (ខ្មែរ)", sample: "ស្រី" },
-  { key: "nationality", label: "សញ្ជាតិ", sample: "Cambodian" },
-  { key: "dateOfBirth", label: "ថ្ងៃខែឆ្នាំកំណើត", sample: "01/01/1995" },
-  { key: "phone", label: "ទូរស័ព្ទ", sample: "012 345 678" },
-  { key: "email", label: "អ៊ីមែល", sample: "sophea@company.com" },
-  { key: "address", label: "អាសយដ្ឋាន", sample: "Phnom Penh" },
-  { key: "joinDate", label: "ថ្ងៃចូលបម្រើការងារ", sample: "15/03/2024" },
-  { key: "expiryDate", label: "ថ្ងៃផុតកំណត់", sample: "31/12/2027" },
-  { key: "status", label: "ស្ថានភាព", sample: "Active" },
-  { key: "companyName", label: "ឈ្មោះក្រុមហ៊ុន (EN)", sample: "My Company" },
-  { key: "companyNameKh", label: "ឈ្មោះក្រុមហ៊ុន (ខ្មែរ)", sample: "ក្រុមហ៊ុនរបស់ខ្ញុំ" },
+export const CARD_FIELDS: { key: string; km: string; en: string; sample: string }[] = [
+  { key: "nameKh", km: "ឈ្មោះខ្មែរ", en: "Khmer name", sample: "សុខ ចាន់ណា" },
+  { key: "nameEn", km: "ឈ្មោះអង់គ្លេស", en: "English name", sample: "Sok Channa" },
+  { key: "employeeCode", km: "អត្តលេខ", en: "Employee ID", sample: "1001" },
+  { key: "position", km: "មុខតំណែង", en: "Position", sample: "Manager" },
+  { key: "positionKh", km: "មុខតំណែង (ខ្មែរ)", en: "Position (Khmer)", sample: "អ្នកគ្រប់គ្រង" },
+  { key: "department", km: "ផ្នែក (EN)", en: "Department (EN)", sample: "Finance" },
+  { key: "departmentKh", km: "ផ្នែក (ខ្មែរ)", en: "Department (Khmer)", sample: "ហិរញ្ញវត្ថុ" },
+  { key: "gender", km: "ភេទ (EN)", en: "Gender (EN)", sample: "Female" },
+  { key: "genderKh", km: "ភេទ (ខ្មែរ)", en: "Gender (Khmer)", sample: "ស្រី" },
+  { key: "nationality", km: "សញ្ជាតិ", en: "Nationality", sample: "Cambodian" },
+  { key: "dateOfBirth", km: "ថ្ងៃខែឆ្នាំកំណើត", en: "Date of birth", sample: "18/03/1992" },
+  { key: "phone", km: "ទូរស័ព្ទ", en: "Phone", sample: "000 001 001" },
+  { key: "email", km: "អ៊ីមែល", en: "Email", sample: "channa1001@example.com" },
+  { key: "address", km: "អាសយដ្ឋាន", en: "Address", sample: "Phnom Penh" },
+  { key: "joinDate", km: "ថ្ងៃចូលបម្រើការងារ", en: "Joined date", sample: "01/01/2027" },
+  { key: "expiryDate", km: "ថ្ងៃផុតកំណត់", en: "Expiry date", sample: "31/12/2028" },
+  { key: "status", km: "ស្ថានភាព", en: "Status", sample: "Active" },
+  { key: "companyName", km: "ឈ្មោះក្រុមហ៊ុន (EN)", en: "Company name (EN)", sample: "YOUR COMPANY" },
+  { key: "companyNameKh", km: "ឈ្មោះក្រុមហ៊ុន (ខ្មែរ)", en: "Company name (Khmer)", sample: "ក្រុមហ៊ុន របស់អ្នក" },
+  { key: "companyTagline", km: "ពាក្យស្លោក (EN)", en: "Tagline (EN)", sample: "Your tagline goes here" },
+  { key: "companyTaglineKh", km: "ពាក្យស្លោក (ខ្មែរ)", en: "Tagline (Khmer)", sample: "ពាក្យស្លោកក្រុមហ៊ុន" },
+  { key: "companyAddress", km: "អាសយដ្ឋានក្រុមហ៊ុន (EN)", en: "Company address (EN)", sample: "No. 12, Street 34, Phnom Penh" },
+  { key: "companyAddressKh", km: "អាសយដ្ឋានក្រុមហ៊ុន (ខ្មែរ)", en: "Company address (Khmer)", sample: "ផ្ទះលេខ ១២ ផ្លូវ ៣៤ រាជធានីភ្នំពេញ" },
+  { key: "companyPhone", km: "ទូរស័ព្ទក្រុមហ៊ុន", en: "Company phone", sample: "023 000 000" },
+  { key: "companyEmail", km: "អ៊ីមែលក្រុមហ៊ុន", en: "Company email", sample: "info@company.com" },
 ];
+
+export function fieldLabel(key: string, lang: "km" | "en"): string {
+  const f = CARD_FIELDS.find((x) => x.key === key);
+  return f ? f[lang] : key;
+}
 
 export const SAMPLE_DATA: CardData = {
   fields: Object.fromEntries(CARD_FIELDS.map((f) => [f.key, f.sample])),
   photoUrl: null,
   logoUrl: null,
+  signatureUrl: null,
   qrValue: "https://example.com/v/sample",
 };
 
@@ -45,6 +58,7 @@ export interface EmployeeDTO {
   nationality: string | null;
   dateOfBirth: string | null;
   position: string | null;
+  positionKh: string | null;
   department: string | null;
   departmentKh: string | null;
   address: string | null;
@@ -59,8 +73,38 @@ export interface EmployeeDTO {
 export interface CompanyInfo {
   companyName: string;
   companyNameKh: string;
+  companyTagline: string;
+  companyTaglineKh: string;
+  companyAddress: string;
+  companyAddressKh: string;
+  companyPhone: string;
+  companyEmail: string;
   logoUrl: string | null;
+  signatureUrl: string | null;
   appUrl: string;
+}
+
+export function companyFields(c: CompanyInfo): Record<string, string> {
+  return {
+    companyName: c.companyName,
+    companyNameKh: c.companyNameKh,
+    companyTagline: c.companyTagline,
+    companyTaglineKh: c.companyTaglineKh,
+    companyAddress: c.companyAddress,
+    companyAddressKh: c.companyAddressKh,
+    companyPhone: c.companyPhone,
+    companyEmail: c.companyEmail,
+  };
+}
+
+/** Sample employee + the real company details (designer preview / thumbnails). */
+export function sampleCardData(c: CompanyInfo): CardData {
+  return {
+    ...SAMPLE_DATA,
+    fields: { ...SAMPLE_DATA.fields, ...companyFields(c) },
+    logoUrl: c.logoUrl,
+    signatureUrl: c.signatureUrl,
+  };
 }
 
 export function employeeToCardData(e: EmployeeDTO, company: CompanyInfo): CardData {
@@ -70,6 +114,7 @@ export function employeeToCardData(e: EmployeeDTO, company: CompanyInfo): CardDa
       nameEn: e.nameEn,
       employeeCode: e.employeeCode,
       position: e.position ?? "",
+      positionKh: e.positionKh ?? e.position ?? "",
       department: e.department ?? "",
       departmentKh: e.departmentKh ?? e.department ?? "",
       gender: GENDER_LABEL[e.gender]?.en ?? e.gender,
@@ -82,11 +127,11 @@ export function employeeToCardData(e: EmployeeDTO, company: CompanyInfo): CardDa
       joinDate: formatDate(e.joinDate),
       expiryDate: formatDate(e.expiryDate),
       status: STATUS_LABEL[e.status]?.en ?? e.status,
-      companyName: company.companyName,
-      companyNameKh: company.companyNameKh,
+      ...companyFields(company),
     },
     photoUrl: e.photoUrl,
     logoUrl: company.logoUrl,
+    signatureUrl: company.signatureUrl,
     qrValue: `${company.appUrl.replace(/\/$/, "")}/v/${e.qrToken}`,
   };
 }

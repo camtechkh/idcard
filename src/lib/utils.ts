@@ -43,3 +43,6 @@ export const STATUS_LABEL: Record<string, { kh: string; en: string; color: strin
   SUSPENDED: { kh: "ផ្អាក", en: "Suspended", color: "bg-orange-100 text-orange-800" },
   RESIGNED: { kh: "លាឈប់", en: "Resigned", color: "bg-zinc-200 text-zinc-700" },
 };
+
+/** "kh" | "en" key for the bilingual label maps above. */
+export const lk = (lang: "km" | "en") => (lang === "km" ? "kh" : "en") as "kh" | "en";

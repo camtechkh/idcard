@@ -8,6 +8,7 @@ export const EXCEL_COLUMNS: { key: string; header: string; aliases: string[]; re
   { key: "nationality", header: "សញ្ជាតិ / Nationality", aliases: ["nationality", "សញ្ជាតិ"], width: 16 },
   { key: "dateOfBirth", header: "ថ្ងៃខែឆ្នាំកំណើត / Date of Birth", aliases: ["date of birth", "dob", "birthday", "ថ្ងៃខែឆ្នាំកំណើត"], width: 20 },
   { key: "position", header: "មុខតំណែង / Position", aliases: ["position", "title", "job title", "មុខតំណែង"], width: 20 },
+  { key: "positionKh", header: "មុខតំណែង (ខ្មែរ) / Position (Khmer)", aliases: ["position kh", "position (khmer)", "មុខតំណែងខ្មែរ"], width: 20 },
   { key: "department", header: "ផ្នែក / Department", aliases: ["department", "dept", "ផ្នែក", "ផ្នែកការងារ"], width: 18 },
   { key: "salary", header: "ប្រាក់ខែ / Salary", aliases: ["salary", "ប្រាក់ខែ"], width: 12 },
   { key: "address", header: "អាសយដ្ឋាន / Address", aliases: ["address", "អាសយដ្ឋាន"], width: 30 },

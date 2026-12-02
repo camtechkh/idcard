@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type Konva from "konva";
-import { Ellipse, Group, Image as KImage, Layer, Line, Rect, Stage, Text, Transformer } from "react-konva";
-import { iconDataUrl } from "@/lib/icons";
-import { fitImage, loadImage, qrDataUrl, resolveImageUrl, roundedClip, textProps } from "@/lib/card/render";
-import type { CardData, CardElement, CardSide, ImageElement } from "@/lib/card/types";
+import { Group, Image as KImage, Layer, Line, Rect, Stage, Transformer } from "react-konva";
+import { buildElementContent, fitImage, loadImage } from "@/lib/card/render";
+import { shapeClip } from "@/lib/card/shapes";
+import type { CardData, CardElement, CardSide } from "@/lib/card/types";
 
 function useImage(url: string | null | undefined) {
   const [loaded, setLoaded] = useState<{ url: string; img: HTMLImageElement | null } | null>(null);
@@ -19,81 +19,23 @@ function useImage(url: string | null | undefined) {
   return url && loaded?.url === url ? loaded.img : null;
 }
 
-function useQr(value: string | null | undefined, dark: string, light: string) {
-  const [url, setUrl] = useState<string | null>(null);
+/** Draws an element with the same code path as the exporter (WYSIWYG). */
+function ElementContent({ el, data, rawText }: { el: CardElement; data: CardData; rawText: boolean }) {
+  const ref = useRef<Konva.Group>(null);
   useEffect(() => {
     let alive = true;
-    if (value) qrDataUrl(value, dark, light).then((u) => alive && setUrl(u));
+    buildElementContent(el, data, { placeholders: true, rawText }).then((node) => {
+      const g = ref.current;
+      if (!alive || !g) return;
+      g.destroyChildren();
+      if (node) g.add(node as Konva.Shape);
+      g.getLayer()?.batchDraw();
+    });
     return () => {
       alive = false;
     };
-  }, [value, dark, light]);
-  return useImage(url);
-}
-
-function ImageContent({ el, data }: { el: ImageElement; data: CardData }) {
-  const img = useImage(resolveImageUrl(el, data));
-  const sw = el.strokeWidth && el.stroke ? el.strokeWidth : 0;
-  return (
-    <>
-      <Group clipFunc={roundedClip(el.width, el.height, el.cornerRadius, el.circle) as never}>
-        {img ? (
-          <KImage image={img} {...fitImage(img, el.width, el.height, el.fit)} />
-        ) : (
-          <>
-            <Rect width={el.width} height={el.height} fill="#e2e8f0" />
-            <Text
-              width={el.width}
-              height={el.height}
-              align="center"
-              verticalAlign="middle"
-              text={el.binding === "photo" ? "រូបថត\nPHOTO" : el.binding === "logo" ? "LOGO" : "IMAGE"}
-              fontSize={Math.max(14, Math.min(el.width, el.height) / 7)}
-              fill="#64748b"
-              fontFamily="Kantumruy Pro"
-            />
-          </>
-        )}
-      </Group>
-      {sw > 0 &&
-        (el.circle ? (
-          <Ellipse x={el.width / 2} y={el.height / 2} radiusX={el.width / 2 - sw / 2} radiusY={el.height / 2 - sw / 2} stroke={el.stroke} strokeWidth={sw} listening={false} />
-        ) : (
-          <Rect x={sw / 2} y={sw / 2} width={el.width - sw} height={el.height - sw} cornerRadius={el.cornerRadius} stroke={el.stroke} strokeWidth={sw} listening={false} />
-        ))}
-    </>
-  );
-}
-
-function IconContent({ el }: { el: Extract<CardElement, { type: "icon" }> }) {
-  const img = useImage(iconDataUrl(el.icon, el.color, el.strokeWidth));
-  return img ? <KImage image={img} width={el.width} height={el.height} /> : null;
-}
-
-function QrContent({ el, data }: { el: Extract<CardElement, { type: "qr" }>; data: CardData }) {
-  const img = useQr(data.qrValue ?? "https://example.com", el.fill, el.background);
-  return img ? <KImage image={img} width={el.width} height={el.height} /> : <Rect width={el.width} height={el.height} fill="#e2e8f0" />;
-}
-
-function ElementContent({ el, data, rawText }: { el: CardElement; data: CardData; rawText: boolean }) {
-  switch (el.type) {
-    case "text": {
-      const p = textProps(el, data);
-      return <Text {...p} text={rawText ? el.text : p.text} fontSize={rawText ? el.fontSize : p.fontSize} />;
-    }
-    case "rect":
-      return <Rect width={el.width} height={el.height} fill={el.fill} stroke={el.strokeWidth ? el.stroke : undefined} strokeWidth={el.strokeWidth || 0} cornerRadius={el.cornerRadius} />;
-    case "ellipse":
-      return <Ellipse x={el.width / 2} y={el.height / 2} radiusX={el.width / 2} radiusY={el.height / 2} fill={el.fill} stroke={el.strokeWidth ? el.stroke : undefined} strokeWidth={el.strokeWidth || 0} />;
-    case "line":
-      return <Line points={[0, 0, el.width, el.height]} stroke={el.stroke} strokeWidth={el.strokeWidth} dash={el.dash ? [el.strokeWidth * 3, el.strokeWidth * 2] : undefined} lineCap="round" hitStrokeWidth={24} />;
-    case "icon":
-      return <IconContent el={el} />;
-    case "qr":
-      return <QrContent el={el} data={data} />;
-    case "image":
-      return <ImageContent el={el} data={data} />;
-  }
+  }, [el, data, rawText]);
+  return <Group ref={ref} listening={false} />;
 }
 
 export interface CanvasProps {
@@ -127,17 +69,22 @@ export function DesignCanvas({ side, width, height, scale, data, rawText, select
 
   const bg = side.background;
   const SNAP = 10;
+  const square = selected?.type === "qr" || selected?.type === "icon";
 
   function handleDragMove(e: Konva.KonvaEventObject<DragEvent>, el: CardElement) {
     const node = e.target;
     let x = node.x();
     let y = node.y();
-    const cx = x + el.width / 2;
-    const cy = y + el.height / 2;
     const g = { v: false, h: false };
     if (snap) {
-      if (Math.abs(cx - width / 2) < SNAP) { x = width / 2 - el.width / 2; g.v = true; }
-      if (Math.abs(cy - height / 2) < SNAP) { y = height / 2 - el.height / 2; g.h = true; }
+      if (Math.abs(x + el.width / 2 - width / 2) < SNAP) {
+        x = width / 2 - el.width / 2;
+        g.v = true;
+      }
+      if (Math.abs(y + el.height / 2 - height / 2) < SNAP) {
+        y = height / 2 - el.height / 2;
+        g.h = true;
+      }
       if (Math.abs(x) < SNAP) x = 0;
       if (Math.abs(y) < SNAP) y = 0;
       if (Math.abs(x + el.width - width) < SNAP) x = width - el.width;
@@ -147,22 +94,14 @@ export function DesignCanvas({ side, width, height, scale, data, rawText, select
     if (g.v !== guides.v || g.h !== guides.h) setGuides(g);
   }
 
+  const deselect = (e: Konva.KonvaEventObject<Event>) => {
+    if (e.target === e.target.getStage() || e.target.name() === "bg") onSelect(null);
+  };
+
   return (
-    <Stage
-      ref={stageRef}
-      width={width * scale}
-      height={height * scale}
-      scaleX={scale}
-      scaleY={scale}
-      onMouseDown={(e) => {
-        if (e.target === e.target.getStage() || e.target.name() === "bg") onSelect(null);
-      }}
-      onTouchStart={(e) => {
-        if (e.target === e.target.getStage() || e.target.name() === "bg") onSelect(null);
-      }}
-    >
+    <Stage ref={stageRef} width={width * scale} height={height * scale} scaleX={scale} scaleY={scale} onMouseDown={deselect} onTouchStart={deselect}>
       <Layer>
-        <Group clipFunc={bg.borderRadius ? (roundedClip(width, height, bg.borderRadius) as never) : undefined}>
+        <Group clipFunc={bg.borderRadius ? (shapeClip("rect", width, height, bg.borderRadius) as never) : undefined}>
           <Rect name="bg" width={width} height={height} fill={bg.color} />
           {bgImg && <KImage name="bg" image={bgImg} opacity={bg.imageAsGuide ? 0.5 : 1} {...fitImage(bgImg, width, height, bg.imageFit)} />}
           {side.elements.map((el) => (
@@ -195,14 +134,18 @@ export function DesignCanvas({ side, width, height, scale, data, rawText, select
                   height: el.type === "line" ? Math.round(el.height * sy) : Math.max(4, Math.round(el.height * sy)),
                 };
                 if (el.type === "text" && Math.abs(sx - sy) < 0.01 && Math.abs(sx - 1) > 0.01) {
-                  // corner drag with ratio kept → scale the font too
                   (patch as { fontSize: number }).fontSize = Math.max(6, Math.round(el.fontSize * sy));
                 }
                 onChange(el.id, patch);
               }}
             >
-              {/* full-box hit area so empty parts of text/images stay clickable */}
-              {el.type !== "line" && <Rect width={el.width} height={el.height} fill="transparent" />}
+              {/* full-box hit area so the whole element is clickable / draggable */}
+              <Rect
+                width={el.type === "line" ? Math.max(el.width, 1) : el.width}
+                height={el.type === "line" ? Math.max(Math.abs(el.height), 24) : el.height}
+                y={el.type === "line" && Math.abs(el.height) < 24 ? -12 : 0}
+                fill="transparent"
+              />
               <ElementContent el={el} data={data} rawText={rawText} />
             </Group>
           ))}
@@ -224,19 +167,13 @@ export function DesignCanvas({ side, width, height, scale, data, rawText, select
         <Transformer
           ref={trRef}
           rotateEnabled
-          keepRatio={selected?.type === "qr" || selected?.type === "icon"}
-          enabledAnchors={
-            selected?.type === "qr" || selected?.type === "icon"
-              ? ["top-left", "top-right", "bottom-left", "bottom-right"]
-              : undefined
-          }
+          keepRatio={square}
+          enabledAnchors={square ? ["top-left", "top-right", "bottom-left", "bottom-right"] : undefined}
           anchorSize={10}
           borderStroke="#2563eb"
           anchorStroke="#2563eb"
           rotationSnaps={[0, 90, 180, 270]}
-          boundBoxFunc={(oldBox, newBox) =>
-            Math.abs(newBox.width) < 4 || (selected?.type !== "line" && Math.abs(newBox.height) < 4) ? oldBox : newBox
-          }
+          boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 4 || (selected?.type !== "line" && Math.abs(newBox.height) < 4) ? oldBox : newBox)}
         />
       </Layer>
     </Stage>

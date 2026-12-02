@@ -9,7 +9,8 @@ import { employeeToCardData, type CompanyInfo, type EmployeeDTO } from "@/lib/ca
 import { exportA4Sheet, exportCardPdf, exportPng, safeName, type ExportJob } from "@/lib/card/export";
 import { renderSide } from "@/lib/card/render";
 import type { CardDesign, SideKey } from "@/lib/card/types";
-import { cn, STATUS_LABEL } from "@/lib/utils";
+import { cn, lk, STATUS_LABEL } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/client";
 
 interface TemplateDTO {
   id: string;
@@ -32,6 +33,7 @@ export function ExportStudio({
   initialIds: string[];
   initialTemplate: string;
 }) {
+  const { t, lang } = useI18n();
   const [templateId, setTemplateId] = useState(templates.find((t) => t.id === initialTemplate)?.id ?? templates[0].id);
   const [selected, setSelected] = useState<Set<string>>(new Set(initialIds.length ? initialIds : employees.slice(0, 1).map((e) => e.id)));
   const [sides, setSides] = useState<"both" | SideKey>("both");
@@ -126,7 +128,7 @@ export function ExportStudio({
         {/* preview */}
         <Card className="p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">មើលជាមុន</h2>
+            <h2 className="font-semibold">{t("exp.preview")}</h2>
             <div className="flex items-center gap-2 text-sm">
               {chosen.length > 1 && (
                 <Select className="h-8 w-56 text-xs" value={previewIdx} onChange={(e) => setPreviewIdx(Number(e.target.value))}>
@@ -136,12 +138,12 @@ export function ExportStudio({
                 </Select>
               )}
               <Link href={`/designer/${template.id}`}>
-                <Button size="sm" variant="outline"><Pencil className="h-3.5 w-3.5" /> កែគំរូ</Button>
+                <Button size="sm" variant="outline"><Pencil className="h-3.5 w-3.5" /> {t("exp.editTpl")}</Button>
               </Link>
             </div>
           </div>
           <div className="canvas-bg flex min-h-64 flex-wrap items-center justify-center gap-6 rounded-xl p-6">
-            {!previewEmp && <p className="text-sm text-slate-500">សូមជ្រើសរើសបុគ្គលិកយ៉ាងហោចណាស់ម្នាក់</p>}
+            {!previewEmp && <p className="text-sm text-slate-500">{t("exp.choose")}</p>}
             {previewEmp &&
               (["front", "back"] as const).map((s) => (
                 <div key={s} className={cn("text-center", !sideList.includes(s) && "opacity-30")}>
@@ -151,7 +153,7 @@ export function ExportStudio({
                   ) : (
                     <div className="flex h-40 w-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
                   )}
-                  <div className="mt-2 text-xs text-slate-500">{s === "front" ? "មុខកាត" : "ក្រោយកាត"}</div>
+                  <div className="mt-2 text-xs text-slate-500">{s === "front" ? t("des.front") : t("des.back")}</div>
                 </div>
               ))}
           </div>
@@ -162,10 +164,10 @@ export function ExportStudio({
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
             <div className="relative min-w-52 flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ស្វែងរកបុគ្គលិក..." className="pl-9" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("exp.searchPh")} className="pl-9" />
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-600">
-              <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)} /> តែបុគ្គលិកសកម្ម
+              <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)} /> {t("exp.onlyActive")}
             </label>
             <Button
               variant="outline"
@@ -178,7 +180,7 @@ export function ExportStudio({
                 })
               }
             >
-              {allFilteredSelected ? "ដកការជ្រើសទាំងអស់" : `ជ្រើសទាំងអស់ (${filtered.length})`}
+              {allFilteredSelected ? t("exp.deselectAll") : t("exp.selectAll", { n: filtered.length })}
             </Button>
           </div>
           <ul className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
@@ -193,15 +195,15 @@ export function ExportStudio({
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-sm font-semibold text-slate-600">{e.nameEn.slice(0, 1)}</div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{e.nameKh} · {e.nameEn}</div>
+                    <div className="truncate text-sm font-medium">{lang === "km" ? `${e.nameKh} · ${e.nameEn}` : `${e.nameEn} · ${e.nameKh}`}</div>
                     <div className="truncate text-xs text-slate-500">{e.employeeCode} · {e.position ?? "—"} · {e.department ?? "—"}</div>
                   </div>
-                  {!e.photoUrl && <span className="text-[11px] text-amber-600">គ្មានរូបថត</span>}
-                  <span className={cn("rounded-full px-2 py-0.5 text-[11px]", STATUS_LABEL[e.status]?.color)}>{STATUS_LABEL[e.status]?.kh}</span>
+                  {!e.photoUrl && <span className="text-[11px] text-amber-600">{t("exp.noPhoto")}</span>}
+                  <span className={cn("rounded-full px-2 py-0.5 text-[11px]", STATUS_LABEL[e.status]?.color)}>{STATUS_LABEL[e.status]?.[lk(lang)]}</span>
                 </label>
               </li>
             ))}
-            {filtered.length === 0 && <li className="p-8 text-center text-sm text-slate-500">រកមិនឃើញ</li>}
+            {filtered.length === 0 && <li className="p-8 text-center text-sm text-slate-500">{t("exp.notFound")}</li>}
           </ul>
         </Card>
       </div>
@@ -209,57 +211,57 @@ export function ExportStudio({
       {/* options */}
       <div>
         <Card className="sticky top-6 space-y-4 p-5">
-          <Field label="គំរូកាត">
+          <Field label={t("exp.template")}>
             <Select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>{t.name} ({t.widthMm}×{t.heightMm}mm)</option>
               ))}
             </Select>
           </Field>
-          <Field label="ផ្នែកកាត">
+          <Field label={t("exp.sides")}>
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 text-sm">
-              {([["both", "ទាំងពីរ"], ["front", "មុខ"], ["back", "ក្រោយ"]] as const).map(([k, l]) => (
+              {([["both", t("exp.both")], ["front", t("exp.front")], ["back", t("exp.back")]] as const).map(([k, l]) => (
                 <button key={k} onClick={() => setSides(k)} className={cn("rounded-md py-1.5", sides === k ? "bg-white font-semibold shadow-sm" : "text-slate-500")}>
                   {l}
                 </button>
               ))}
             </div>
           </Field>
-          <Field label="គុណភាពរូបភាព (DPI)" hint={`ទំហំរូប ${pxW}×${pxH} px`}>
+          <Field label={t("exp.dpi")} hint={t("exp.imgSize", { w: pxW, h: pxH })}>
             <Select value={dpi} onChange={(e) => setDpi(Number(e.target.value))}>
-              <option value={150}>150 DPI — មើលលើអេក្រង់</option>
-              <option value={300}>300 DPI — បោះពុម្ពស្តង់ដារ</option>
-              <option value={600}>600 DPI — គុណភាពខ្ពស់</option>
+              <option value={150}>{t("exp.dpi150")}</option>
+              <option value={300}>{t("exp.dpi300")}</option>
+              <option value={600}>{t("exp.dpi600")}</option>
             </Select>
           </Field>
           <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={roundCorners} onChange={(e) => setRoundCorners(e.target.checked)} /> កាច់ជ្រុង PNG (ផ្ទៃថ្លា)
+            <input type="checkbox" checked={roundCorners} onChange={(e) => setRoundCorners(e.target.checked)} /> {t("exp.round")}
           </label>
 
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm">
-            បានជ្រើស <b>{chosen.length}</b> នាក់ × {sideList.length} ផ្នែក = <b>{chosen.length * sideList.length}</b> រូប
+            {t("exp.summary", { n: chosen.length, s: sideList.length, t: chosen.length * sideList.length })}
           </div>
 
           <div className="grid gap-2">
             <Button onClick={() => run("png")} disabled={!!busy || !chosen.length}>
               {busy === "png" ? <Loader2 className="h-4 w-4 animate-spin" /> : chosen.length * sideList.length > 1 ? <FileArchive className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-              {chosen.length * sideList.length > 1 ? "ទាញយក PNG (ZIP)" : "ទាញយក PNG"}
+              {chosen.length * sideList.length > 1 ? t("exp.pngZip") : t("exp.png")}
             </Button>
             <Button variant="outline" onClick={() => run("pdf")} disabled={!!busy || !chosen.length}>
-              {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} PDF (១ កាត / ១ ទំព័រ)
+              {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} {t("exp.pdf")}
             </Button>
             <Button variant="outline" onClick={() => run("a4")} disabled={!!busy || !chosen.length}>
-              {busy === "a4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} PDF សន្លឹក A4 សម្រាប់បោះពុម្ព
+              {busy === "a4" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} {t("exp.a4")}
             </Button>
             <Button variant="secondary" onClick={() => run("print")} disabled={!!busy || !chosen.length}>
-              {busy === "print" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} បោះពុម្ពភ្លាម
+              {busy === "print" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} {t("exp.print")}
             </Button>
           </div>
 
           {busy && progress.total > 0 && (
             <div>
               <div className="mb-1 flex justify-between text-xs text-slate-500">
-                <span>កំពុងបង្កើត...</span>
+                <span>{t("exp.generating")}</span>
                 <span>{progress.done}/{progress.total}</span>
               </div>
               <div className="h-2 rounded-full bg-slate-100">
@@ -269,7 +271,7 @@ export function ExportStudio({
           )}
           {error && <p className="text-sm text-red-600">{error}</p>}
           <p className="text-xs leading-relaxed text-slate-500">
-            សន្លឹក A4 មានសញ្ញាកាត់ (crop marks)។ បើជ្រើស “ទាំងពីរ” ទំព័រក្រោយកាតត្រូវបានត្រឡប់ឆ្វេង↔ស្ដាំ ដើម្បីបោះពុម្ពពីរមុខ (duplex, long edge) ឱ្យត្រូវគ្នា។
+            {t("exp.a4Hint")}
           </p>
         </Card>
       </div>

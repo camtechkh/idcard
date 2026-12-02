@@ -1,0 +1,25 @@
+/* Self-hosted fonts (no Google dependency; Konva can draw them once loaded). */
+@import "@fontsource/kantumruy-pro/400.css";
+@import "@fontsource/kantumruy-pro/600.css";
+@import "@fontsource/kantumruy-pro/700.css";
+@import "@fontsource/kantumruy-pro/400-italic.css";
+@import "@fontsource/battambang/400.css";
+@import "@fontsource/battambang/700.css";
+@import "@fontsource/moul/400.css";
+@import "@fontsource/koulen/400.css";
+@import "@fontsource/noto-sans-khmer/400.css";
+@import "@fontsource/noto-sans-khmer/700.css";
+@import "@fontsource/hanuman/400.css";
+@import "@fontsource/hanuman/700.css";
+@import "@fontsource/siemreap/400.css";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/roboto/400.css";
+@import "@fontsource/roboto/700.css";
+@import "@fontsource/montserrat/400.css";
+@import "@fontsource/montserrat/700.css";
+@import "@fontsource/great-vibes/400.css";

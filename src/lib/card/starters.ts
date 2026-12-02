@@ -31,10 +31,10 @@ function side(color: string, elements: CardElement[] = []): CardSide {
 }
 
 export const CARD_SIZES = [
-  { key: "cr80-l", label: "CR80 ផ្តេក (85.6×54mm)", widthMm: 85.6, heightMm: 54 },
-  { key: "cr80-p", label: "CR80 បញ្ឈរ (54×85.6mm)", widthMm: 54, heightMm: 85.6 },
-  { key: "a7-p", label: "A7 បញ្ឈរ (74×105mm)", widthMm: 74, heightMm: 105 },
-];
+  { key: "cr80-l", labelKey: "size.cr80l", widthMm: 85.6, heightMm: 54 },
+  { key: "cr80-p", labelKey: "size.cr80p", widthMm: 54, heightMm: 85.6 },
+  { key: "a7-p", labelKey: "size.a7p", widthMm: 74, heightMm: 105 },
+] as const;
 
 export function blankDesign(widthMm = 85.6, heightMm = 54): CardDesign {
   return { version: 1, width: mmToPx(widthMm), height: mmToPx(heightMm), front: side("#ffffff"), back: side("#ffffff") };

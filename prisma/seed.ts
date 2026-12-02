@@ -5,7 +5,7 @@ import { customAlphabet } from "nanoid";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { starterLandscape, starterPortrait } from "../src/lib/card/starters";
+import { PRESETS } from "../src/lib/card/presets";
 
 const url = process.env.DATABASE_URL!;
 const prisma = new PrismaClient({
@@ -27,12 +27,12 @@ async function main() {
   }
 
   const people = [
-    ["EMP-0001", "សុខ សុភា", "SOK SOPHEA", "FEMALE", "Accountant", "Finance"],
-    ["EMP-0002", "ចាន់ ដារ៉ា", "CHAN DARA", "MALE", "HR Manager", "Human Resources"],
-    ["EMP-0003", "លី ម៉េងហុង", "LY MENGHONG", "MALE", "Software Engineer", "IT"],
-    ["EMP-0004", "ហេង ស្រីនិច", "HENG SREYNICH", "FEMALE", "Sales Executive", "Sales"],
+    ["EMP-0001", "សុខ សុភា", "Sok Sophea", "FEMALE", "Accountant", "គណនេយ្យករ", "Finance"],
+    ["EMP-0002", "ចាន់ ដារ៉ា", "Chan Dara", "MALE", "HR Manager", "ប្រធានធនធានមនុស្ស", "Human Resources"],
+    ["EMP-0003", "លី ម៉េងហុង", "Ly Menghong", "MALE", "Software Engineer", "វិស្វករកម្មវិធី", "IT"],
+    ["EMP-0004", "ហេង ស្រីនិច", "Heng Sreynich", "FEMALE", "Sales Executive", "មន្ត្រីផ្នែកលក់", "Sales"],
   ] as const;
-  for (const [code, kh, en, gender, position, dept] of people) {
+  for (const [code, kh, en, gender, position, positionKh, dept] of people) {
     await prisma.employee.upsert({
       where: { employeeCode: code },
       update: {},
@@ -42,6 +42,9 @@ async function main() {
         nameEn: en,
         gender,
         position,
+        positionKh,
+        email: `${en.split(" ")[1].toLowerCase()}@company.com`,
+        dateOfBirth: new Date(Date.UTC(1992, 2, 18)),
         departmentId: ids[dept],
         nationality: "Cambodian",
         phone: "012 345 678",
@@ -55,12 +58,23 @@ async function main() {
   }
 
   if ((await prisma.cardTemplate.count()) === 0) {
-    await prisma.cardTemplate.create({
-      data: { name: "គំរូផ្តេក (Landscape)", widthMm: 85.6, heightMm: 54, orientation: "landscape", design: starterLandscape() as object, isDefault: true },
-    });
-    await prisma.cardTemplate.create({
-      data: { name: "គំរូបញ្ឈរ (Portrait)", widthMm: 54, heightMm: 85.6, orientation: "portrait", design: starterPortrait() as object },
-    });
+    let first = true;
+    for (const p of PRESETS) {
+      for (const o of ["landscape", "portrait"] as const) {
+        const l = o === "landscape";
+        await prisma.cardTemplate.create({
+          data: {
+            name: `ម៉ូត ${p.id} · ${p.km} (${l ? "ផ្តេក" : "បញ្ឈរ"})`,
+            widthMm: l ? 85.6 : 54,
+            heightMm: l ? 54 : 85.6,
+            orientation: o,
+            design: p.build(o) as object,
+            isDefault: first,
+          },
+        });
+        first = false;
+      }
+    }
   }
   console.log("Seed complete");
 }

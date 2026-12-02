@@ -19,6 +19,7 @@ export function toDTO(e: EmployeeWithDept): EmployeeDTO {
     nationality: e.nationality,
     dateOfBirth: e.dateOfBirth?.toISOString() ?? null,
     position: e.position,
+    positionKh: e.positionKh,
     department: e.department?.name ?? null,
     departmentKh: e.department?.nameKh ?? null,
     address: e.address,

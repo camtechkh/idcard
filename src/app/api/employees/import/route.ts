@@ -82,6 +82,7 @@ export async function POST(req: Request) {
         nationality: cellText(raw.nationality) || null,
         dateOfBirth: parseDate(raw.dateOfBirth),
         position: cellText(raw.position) || null,
+        positionKh: cellText(raw.positionKh) || null,
         departmentId: await deptId(cellText(raw.department)),
         salary: salaryText ? salaryText : null,
         address: cellText(raw.address) || null,

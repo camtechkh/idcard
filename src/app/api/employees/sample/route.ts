@@ -16,6 +16,7 @@ export async function GET() {
     nationality: "Cambodian",
     dateOfBirth: new Date(Date.UTC(1995, 0, 1)),
     position: "Accountant",
+    positionKh: "គណនេយ្យករ",
     department: "Finance",
     salary: 650,
     address: "Phnom Penh",

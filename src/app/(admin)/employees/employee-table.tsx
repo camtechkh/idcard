@@ -6,7 +6,8 @@ import { useState, useTransition } from "react";
 import { Pencil, Printer, Search, Trash2 } from "lucide-react";
 import { deleteEmployees } from "@/app/actions/employees";
 import { Badge, Button, Card, Input, Select } from "@/components/ui";
-import { formatDate, STATUS_LABEL } from "@/lib/utils";
+import { formatDate, lk, STATUS_LABEL } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/client";
 
 interface Row {
   id: string;
@@ -31,6 +32,7 @@ export function EmployeeTable({
   filters: { q: string; dept: string; status: string };
 }) {
   const router = useRouter();
+  const { t, lang } = useI18n();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, start] = useTransition();
   const [now] = useState(() => Date.now());
@@ -60,29 +62,29 @@ export function EmployeeTable({
       <form action={applyFilters} className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
         <div className="relative min-w-60 flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input name="q" defaultValue={filters.q} placeholder="ស្វែងរក ឈ្មោះ អត្តលេខ ទូរស័ព្ទ..." className="pl-9" />
+          <Input name="q" defaultValue={filters.q} placeholder={t("emp.searchPh")} className="pl-9" />
         </div>
         <Select name="dept" defaultValue={filters.dept} className="w-44">
-          <option value="">គ្រប់ផ្នែក</option>
+          <option value="">{t("emp.allDepts")}</option>
           {departments.map((d) => (
             <option key={d.id} value={d.id}>{d.name}</option>
           ))}
         </Select>
         <Select name="status" defaultValue={filters.status} className="w-44">
-          <option value="">គ្រប់ស្ថានភាព</option>
+          <option value="">{t("emp.allStatus")}</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>{v.kh}</option>
+            <option key={k} value={k}>{v[lk(lang)]}</option>
           ))}
         </Select>
-        <Button variant="secondary">ស្វែងរក</Button>
+        <Button variant="secondary">{t("common.search")}</Button>
       </form>
 
       {selected.size > 0 && (
         <div className="flex items-center gap-3 border-b border-slate-100 bg-brand/5 px-4 py-2 text-sm">
-          <span>បានជ្រើស {selected.size} នាក់</span>
+          <span>{t("emp.selected", { n: selected.size })}</span>
           <Link href={`/export?ids=${Array.from(selected).join(",")}`}>
             <Button size="sm">
-              <Printer className="h-4 w-4" /> បង្កើតកាត
+              <Printer className="h-4 w-4" /> {t("emp.makeCards")}
             </Button>
           </Link>
           <Button
@@ -90,14 +92,14 @@ export function EmployeeTable({
             variant="destructive"
             disabled={pending}
             onClick={() => {
-              if (!confirm(`លុបបុគ្គលិក ${selected.size} នាក់?`)) return;
+              if (!confirm(t("emp.deleteMany", { n: selected.size }))) return;
               start(async () => {
                 await deleteEmployees(Array.from(selected));
                 setSelected(new Set());
               });
             }}
           >
-            <Trash2 className="h-4 w-4" /> លុប
+            <Trash2 className="h-4 w-4" /> {t("common.delete")}
           </Button>
         </div>
       )}
@@ -113,12 +115,12 @@ export function EmployeeTable({
                   onChange={() => setSelected(allChecked ? new Set() : new Set(employees.map((e) => e.id)))}
                 />
               </th>
-              <th className="px-2 py-3">បុគ្គលិក</th>
-              <th className="px-2 py-3">អត្តលេខ</th>
-              <th className="px-2 py-3">មុខតំណែង / ផ្នែក</th>
-              <th className="px-2 py-3">ទូរស័ព្ទ</th>
-              <th className="px-2 py-3">ផុតកំណត់កាត</th>
-              <th className="px-2 py-3">ស្ថានភាព</th>
+              <th className="px-2 py-3">{t("emp.col.employee")}</th>
+              <th className="px-2 py-3">{t("emp.col.code")}</th>
+              <th className="px-2 py-3">{t("emp.col.position")}</th>
+              <th className="px-2 py-3">{t("emp.col.phone")}</th>
+              <th className="px-2 py-3">{t("emp.col.expiry")}</th>
+              <th className="px-2 py-3">{t("emp.col.status")}</th>
               <th className="w-24 px-4 py-3" />
             </tr>
           </thead>
@@ -126,7 +128,7 @@ export function EmployeeTable({
             {employees.length === 0 && (
               <tr>
                 <td colSpan={8} className="py-16 text-center text-slate-500">
-                  រកមិនឃើញបុគ្គលិក
+                  {t("emp.notFound")}
                 </td>
               </tr>
             )}
@@ -148,8 +150,8 @@ export function EmployeeTable({
                         </div>
                       )}
                       <div>
-                        <div className="font-medium">{e.nameKh}</div>
-                        <div className="text-xs text-slate-500">{e.nameEn}</div>
+                        <div className="font-medium">{lang === "km" ? e.nameKh : e.nameEn}</div>
+                        <div className="text-xs text-slate-500">{lang === "km" ? e.nameEn : e.nameKh}</div>
                       </div>
                     </div>
                   </td>
@@ -161,16 +163,16 @@ export function EmployeeTable({
                   <td className="px-2 py-2.5">{e.phone ?? "—"}</td>
                   <td className={`px-2 py-2.5 ${expired ? "font-medium text-red-600" : ""}`}>{formatDate(e.expiryDate) || "—"}</td>
                   <td className="px-2 py-2.5">
-                    <Badge className={STATUS_LABEL[e.status]?.color}>{STATUS_LABEL[e.status]?.kh}</Badge>
+                    <Badge className={STATUS_LABEL[e.status]?.color}>{STATUS_LABEL[e.status]?.[lk(lang)]}</Badge>
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex justify-end gap-1">
-                      <Link href={`/export?ids=${e.id}`} title="បង្កើតកាត">
+                      <Link href={`/export?ids=${e.id}`} title={t("emp.makeCards")}>
                         <Button size="icon" variant="ghost">
                           <Printer className="h-4 w-4" />
                         </Button>
                       </Link>
-                      <Link href={`/employees/${e.id}`} title="កែប្រែ">
+                      <Link href={`/employees/${e.id}`} title={t("common.edit")}>
                         <Button size="icon" variant="ghost">
                           <Pencil className="h-4 w-4" />
                         </Button>

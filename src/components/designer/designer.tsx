@@ -30,10 +30,17 @@ import {
   Building2,
   Magnet,
   Trash2,
+  Barcode,
+  PenLine,
+  Hexagon,
+  Shapes,
 } from "lucide-react";
 import { saveTemplate } from "@/app/actions/templates";
 import { uploadFile } from "@/components/image-upload";
-import { CARD_FIELDS, employeeToCardData, SAMPLE_DATA, type CompanyInfo, type EmployeeDTO } from "@/lib/card/fields";
+import { CARD_FIELDS, employeeToCardData, sampleCardData, type CompanyInfo, type EmployeeDTO } from "@/lib/card/fields";
+import { areaBottom, areaTop, diamondPts, hexPts, poly, starPts } from "@/lib/card/kit";
+import { useI18n } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { ensureFonts } from "@/lib/card/fonts";
 import { renderSide } from "@/lib/card/render";
 import { CARD_SIZES, designFonts } from "@/lib/card/starters";
@@ -42,6 +49,16 @@ import { cn } from "@/lib/utils";
 import { DesignCanvas } from "./canvas";
 import { BackgroundProperties, ElementProperties, Section } from "./properties";
 import { useHistory } from "./use-history";
+
+type ShapeKind = "hexagon" | "triangle" | "diamond" | "star" | "waveTop" | "waveBottom";
+const SHAPES: { key: ShapeKind; label: MessageKey }[] = [
+  { key: "hexagon", label: "des.shape.hexagon" },
+  { key: "triangle", label: "des.shape.triangle" },
+  { key: "diamond", label: "des.shape.diamond" },
+  { key: "star", label: "des.shape.star" },
+  { key: "waveTop", label: "des.shape.waveTop" },
+  { key: "waveBottom", label: "des.shape.waveBottom" },
+];
 
 interface Props {
   template: { id: string; name: string; widthMm: number; heightMm: number; design: CardDesign };
@@ -52,6 +69,7 @@ interface Props {
 const base = { rotation: 0, opacity: 1 };
 
 export function Designer({ template, employees, company }: Props) {
+  const { t, lang } = useI18n();
   const history = useHistory<CardDesign>(template.design);
   const design = history.value;
   const [name, setName] = useState(template.name);
@@ -81,11 +99,7 @@ export function Designer({ template, employees, company }: Props) {
   const data = useMemo(() => {
     const emp = employees.find((e) => e.id === previewId);
     if (emp) return employeeToCardData(emp, company);
-    return {
-      ...SAMPLE_DATA,
-      fields: { ...SAMPLE_DATA.fields, companyName: company.companyName, companyNameKh: company.companyNameKh },
-      logoUrl: company.logoUrl,
-    };
+    return sampleCardData(company);
   }, [previewId, employees, company]);
 
   // ---- fonts: re-render once fonts used by the design are loaded ----
@@ -132,7 +146,7 @@ export function Designer({ template, employees, company }: Props) {
 
   const center = (w: number, h: number) => ({ x: Math.round((design.width - w) / 2), y: Math.round((design.height - h) / 2), width: w, height: h });
 
-  function addText(text = "អត្ថបទថ្មី / New text") {
+  function addText(text = t("des.newText")) {
     addElement({
       type: "text",
       ...center(500, 70),
@@ -190,6 +204,24 @@ export function Designer({ template, employees, company }: Props) {
     }
   }
 
+  function addShape(kind: ShapeKind) {
+    const W = design.width;
+    const H = design.height;
+    const color = "#1d4ed8";
+    if (kind === "waveTop" || kind === "waveBottom") {
+      const d =
+        kind === "waveTop"
+          ? areaTop(W, [[0, H * 0.28], [W * 0.35, H * 0.2], [W * 0.7, H * 0.3], [W, H * 0.18]])
+          : areaBottom(W, H, [[0, H * 0.8], [W * 0.4, H * 0.88], [W * 0.75, H * 0.78], [W, H * 0.85]]);
+      addElement({ type: "path", name: t(SHAPES.find((s) => s.key === kind)!.label), data: d, pathWidth: W, pathHeight: H, fill: color, x: 0, y: 0, width: W, height: H } as CardElement);
+      return;
+    }
+    const S = 200;
+    const pts =
+      kind === "hexagon" ? hexPts(0, 0, S, S) : kind === "triangle" ? ([[S / 2, 0], [S, S], [0, S]] as [number, number][]) : kind === "diamond" ? diamondPts(S / 2, S / 2, S / 2) : starPts(S / 2, S / 2, S / 2);
+    addElement({ type: "path", name: t(SHAPES.find((s) => s.key === kind)!.label), data: poly(pts), pathWidth: S, pathHeight: S, fill: color, ...center(S, S) } as CardElement);
+  }
+
   // ---- save ----
   const save = useCallback(() => {
     startSave(async () => {
@@ -202,13 +234,13 @@ export function Designer({ template, employees, company }: Props) {
         await saveTemplate(template.id, { name, design, thumbnail, widthMm: sizeMm.w, heightMm: sizeMm.h });
         setSavedDesign(design);
         setSavedName(name);
-        setMessage("បានរក្សាទុក ✓");
+        setMessage(t("common.saved"));
       } catch (e) {
-        setMessage(`រក្សាទុកមិនបាន: ${(e as Error).message}`);
+        setMessage(t("des.saveFailed", { e: (e as Error).message }));
       }
       setTimeout(() => setMessage(""), 2500);
     });
-  }, [design, data, name, sizeMm, template.id]);
+  }, [design, data, name, sizeMm, template.id, t]);
 
   // ---- keyboard ----
   useEffect(() => {
@@ -266,7 +298,7 @@ export function Designer({ template, employees, company }: Props) {
     <div className="flex h-screen flex-col bg-slate-100">
       {/* ---------- top bar ---------- */}
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
-        <Link href="/templates" className="rounded-md p-2 hover:bg-slate-100" title="ត្រឡប់ក្រោយ">
+        <Link href="/templates" className="rounded-md p-2 hover:bg-slate-100" title={t("common.back")}>
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <input
@@ -274,12 +306,12 @@ export function Designer({ template, employees, company }: Props) {
           onChange={(e) => setName(e.target.value)}
           className="w-64 rounded-md border border-transparent px-2 py-1 font-semibold outline-none hover:border-slate-200 focus:border-brand"
         />
-        {dirty && <span className="text-xs text-amber-600">● មិនទាន់រក្សាទុក</span>}
+        {dirty && <span className="text-xs text-amber-600">{t("des.unsaved")}</span>}
         <div className="mx-2 h-6 w-px bg-slate-200" />
-        <button className="rounded-md p-2 hover:bg-slate-100 disabled:opacity-30" disabled={!history.canUndo} onClick={history.undo} title="Undo (Ctrl+Z)">
+        <button className="rounded-md p-2 hover:bg-slate-100 disabled:opacity-30" disabled={!history.canUndo} onClick={history.undo} title={t("des.undo")}>
           <Undo2 className="h-4 w-4" />
         </button>
-        <button className="rounded-md p-2 hover:bg-slate-100 disabled:opacity-30" disabled={!history.canRedo} onClick={history.redo} title="Redo (Ctrl+Y)">
+        <button className="rounded-md p-2 hover:bg-slate-100 disabled:opacity-30" disabled={!history.canRedo} onClick={history.redo} title={t("des.redo")}>
           <Redo2 className="h-4 w-4" />
         </button>
         <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
@@ -292,15 +324,15 @@ export function Designer({ template, employees, company }: Props) {
               }}
               className={cn("rounded-md px-3 py-1 text-sm", sideKey === k ? "bg-white font-semibold shadow-sm" : "text-slate-500")}
             >
-              {k === "front" ? "មុខកាត" : "ក្រោយកាត"}
+              {k === "front" ? t("des.front") : t("des.back")}
             </button>
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-slate-500">
-            មើលជាមួយ
+            {t("des.previewWith")}
             <select className="h-8 max-w-48 rounded-md border border-slate-300 px-2 text-xs" value={previewId} onChange={(e) => setPreviewId(e.target.value)}>
-              <option value="sample">ទិន្នន័យគំរូ</option>
+              <option value="sample">{t("des.sample")}</option>
               {employees.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.employeeCode} · {e.nameEn}
@@ -311,7 +343,7 @@ export function Designer({ template, employees, company }: Props) {
           <button
             onClick={() => setRawText((r) => !r)}
             className={cn("flex h-8 items-center gap-1 rounded-md border px-2 text-xs", rawText ? "border-brand bg-brand/10 text-brand" : "border-slate-300")}
-            title="បង្ហាញឈ្មោះ Field"
+            title={t("des.fieldsTip")}
           >
             <Braces className="h-3.5 w-3.5" /> Fields
           </button>
@@ -321,7 +353,7 @@ export function Designer({ template, employees, company }: Props) {
             disabled={saving}
             className="flex h-9 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} រក្សាទុក
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t("common.save")}
           </button>
         </div>
       </header>
@@ -330,46 +362,64 @@ export function Designer({ template, employees, company }: Props) {
         {/* ---------- left tools ---------- */}
         <aside className="flex w-20 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white p-2">
           <button className={tool} onClick={() => addText()}>
-            <Type className="h-5 w-5" /> អក្សរ
+            <Type className="h-5 w-5" /> {t("des.tool.text")}
           </button>
           <div className="group relative">
             <button className={tool}>
-              <Braces className="h-5 w-5" /> Field
+              <Braces className="h-5 w-5" /> {t("des.tool.field")}
             </button>
             <div className="invisible absolute left-full top-0 z-30 ml-1 max-h-[70vh] w-60 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl group-hover:visible">
               {CARD_FIELDS.map((f) => (
                 <button key={f.key} onClick={() => addText(`{{${f.key}}}`)} className="block w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50">
-                  {f.label} <span className="text-xs text-slate-400">{`{{${f.key}}}`}</span>
+                  {f[lang]} <span className="text-xs text-slate-400">{`{{${f.key}}}`}</span>
                 </button>
               ))}
             </div>
           </div>
           <button className={tool} onClick={() => addElement({ type: "image", binding: "photo", fit: "cover", cornerRadius: 12, ...center(240, 300) } as CardElement)}>
-            <UserSquare className="h-5 w-5" /> រូបថត
+            <UserSquare className="h-5 w-5" /> {t("des.tool.photo")}
           </button>
           <button className={tool} onClick={() => addElement({ type: "image", binding: "logo", fit: "contain", cornerRadius: 0, ...center(140, 140) } as CardElement)}>
-            <Building2 className="h-5 w-5" /> Logo
+            <Building2 className="h-5 w-5" /> {t("des.tool.logo")}
           </button>
           <button className={tool} onClick={() => imgInput.current?.click()}>
-            <ImagePlus className="h-5 w-5" /> រូបភាព
+            <ImagePlus className="h-5 w-5" /> {t("des.tool.image")}
           </button>
           <input ref={imgInput} type="file" accept="image/*" hidden onChange={(e) => { addUploadedImage(e.target.files?.[0]); e.target.value = ""; }} />
           <button className={tool} onClick={() => addElement({ type: "qr", fill: "#111827", background: "#ffffff", ...center(260, 260) } as CardElement)}>
-            <QrCode className="h-5 w-5" /> QR
+            <QrCode className="h-5 w-5" /> {t("des.tool.qr")}
+          </button>
+          <button className={tool} onClick={() => addElement({ type: "barcode", value: "{{employeeCode}}", color: "#111111", background: "#ffffff", ...center(300, 80) } as CardElement)}>
+            <Barcode className="h-5 w-5" /> {t("des.tool.barcode")}
+          </button>
+          <button className={tool} onClick={() => addElement({ type: "image", binding: "signature", fit: "contain", cornerRadius: 0, ...center(280, 90) } as CardElement)}>
+            <PenLine className="h-5 w-5" /> {t("des.tool.signature")}
           </button>
           <div className="my-1 h-px bg-slate-100" />
           <button className={tool} onClick={() => addElement({ type: "rect", fill: "#3b82f6", cornerRadius: 0, ...center(300, 160) } as CardElement)}>
-            <Square className="h-5 w-5" /> ចតុកោណ
+            <Square className="h-5 w-5" /> {t("des.tool.rect")}
           </button>
           <button className={tool} onClick={() => addElement({ type: "ellipse", fill: "#f59e0b", ...center(200, 200) } as CardElement)}>
-            <Circle className="h-5 w-5" /> រង្វង់
+            <Circle className="h-5 w-5" /> {t("des.tool.circle")}
           </button>
           <button className={tool} onClick={() => addElement({ type: "line", stroke: "#111827", strokeWidth: 4, ...center(400, 0) } as CardElement)}>
-            <Minus className="h-5 w-5" /> បន្ទាត់
+            <Minus className="h-5 w-5" /> {t("des.tool.line")}
           </button>
           <button className={tool} onClick={() => addElement({ type: "icon", icon: "phone", color: "#1d4ed8", strokeWidth: 2, ...center(60, 60) } as CardElement)}>
-            <Smile className="h-5 w-5" /> Icon
+            <Smile className="h-5 w-5" /> {t("des.tool.icon")}
           </button>
+          <div className="group relative">
+            <button className={tool}>
+              <Hexagon className="h-5 w-5" /> {t("des.tool.shape")}
+            </button>
+            <div className="invisible absolute left-full top-0 z-30 ml-1 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-xl group-hover:visible">
+              {SHAPES.map((s) => (
+                <button key={s.key} onClick={() => addShape(s.key)} className="block w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50">
+                  {t(s.label)}
+                </button>
+              ))}
+            </div>
+          </div>
         </aside>
 
         {/* ---------- canvas ---------- */}
@@ -405,7 +455,7 @@ export function Designer({ template, employees, company }: Props) {
             <button
               className={cn("flex items-center gap-1 rounded-full px-2 py-1", snap ? "text-brand" : "text-slate-400")}
               onClick={() => setSnap((s) => !s)}
-              title="Snap ទៅកណ្ដាល/គែម"
+              title={t("des.snap")}
             >
               <Magnet className="h-4 w-4" /> Snap
             </button>
@@ -424,7 +474,7 @@ export function Designer({ template, employees, company }: Props) {
                 onClick={() => setPanel(p)}
                 className={cn("flex-1 py-2.5 text-sm", panel === p ? "border-b-2 border-brand font-semibold text-brand" : "text-slate-500")}
               >
-                {p === "props" ? "លក្ខណៈ" : `Layers (${side.elements.length})`}
+                {p === "props" ? t("des.props") : t("des.layers", { n: side.elements.length })}
               </button>
             ))}
           </div>
@@ -442,7 +492,7 @@ export function Designer({ template, employees, company }: Props) {
                 />
               ) : (
                 <>
-                  <Section title="ទំហំកាត">
+                  <Section title={t("des.cardSize")}>
                     <select
                       className="h-8 w-full rounded-md border border-slate-300 px-2 text-xs"
                       value={sizeKey}
@@ -452,9 +502,9 @@ export function Designer({ template, employees, company }: Props) {
                       }}
                     >
                       {CARD_SIZES.map((c) => (
-                        <option key={c.key} value={c.key}>{c.label}</option>
+                        <option key={c.key} value={c.key}>{t(c.labelKey)}</option>
                       ))}
-                      <option value="custom" disabled>កំណត់ខ្លួនឯង</option>
+                      <option value="custom" disabled>{t("new.custom")}</option>
                     </select>
                     <div className="grid grid-cols-2 gap-2">
                       <input type="number" step="0.1" className="h-8 rounded-md border border-slate-300 px-2 text-xs" value={sizeMm.w} onChange={(e) => changeSize(Number(e.target.value) || 1, sizeMm.h)} />
@@ -463,7 +513,7 @@ export function Designer({ template, employees, company }: Props) {
                   </Section>
                   <BackgroundProperties bg={side.background} onChange={updateBackground} />
                   <div className="px-4 py-3 text-xs leading-relaxed text-slate-500">
-                    <b>គន្លឹះ៖</b> ចុចលើធាតុដើម្បីកែ · អូសដើម្បីផ្លាស់ទី · Delete លុប · Ctrl+D ចម្លង · ព្រួញ ផ្លាស់ទីតិចៗ (Shift = 10px) · Ctrl+S រក្សាទុក
+                    {t("des.tips")}
                   </div>
                 </>
               )
@@ -479,10 +529,10 @@ export function Designer({ template, employees, company }: Props) {
                     <span className={cn("min-w-0 flex-1 truncate", el.hidden && "text-slate-400 line-through")}>
                       {el.name || (el.type === "text" ? el.text : el.type === "image" ? `image · ${el.binding}` : el.type)}
                     </span>
-                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); move(el.id, 1); }} title="ឡើងលើ">
+                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); move(el.id, 1); }} title={t("des.up")}>
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
-                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); move(el.id, -1); }} title="ចុះក្រោម">
+                    <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); move(el.id, -1); }} title={t("des.down")}>
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
                     <button className="rounded p-1 hover:bg-slate-200" onClick={(e) => { e.stopPropagation(); updateElement(el.id, { hidden: !el.hidden }); }}>
@@ -502,7 +552,7 @@ export function Designer({ template, employees, company }: Props) {
                     </button>
                   </li>
                 ))}
-                {side.elements.length === 0 && <li className="p-6 text-center text-sm text-slate-400">មិនទាន់មានធាតុ</li>}
+                {side.elements.length === 0 && <li className="p-6 text-center text-sm text-slate-400">{t("des.noElements")}</li>}
               </ul>
             )}
           </div>
@@ -529,5 +579,9 @@ function LayerIcon({ el }: { el: CardElement }) {
       return <Minus className={c} />;
     case "icon":
       return <Smile className={c} />;
+    case "path":
+      return <Shapes className={c} />;
+    case "barcode":
+      return <Barcode className={c} />;
   }
 }

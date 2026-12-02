@@ -19,8 +19,10 @@ import { ImageUpload } from "@/components/image-upload";
 import { inputClass } from "@/components/ui";
 import { CARD_FIELDS } from "@/lib/card/fields";
 import { FONT_OPTIONS } from "@/lib/card/fonts";
+import { clipShapeOf } from "@/lib/card/shapes";
 import { ICON_NAMES, iconSvg } from "@/lib/icons";
-import type { CardBackground, CardElement, TextElement } from "@/lib/card/types";
+import { useI18n } from "@/lib/i18n/client";
+import type { CardBackground, CardElement, ClipShape, TextElement } from "@/lib/card/types";
 import { cn } from "@/lib/utils";
 
 const small = cn(inputClass, "h-8 px-2 text-xs");
@@ -37,7 +39,7 @@ export function Section({ title, children }: { title: string; children: React.Re
 function Row({ label, children, compact }: { label: string; children: React.ReactNode; compact?: boolean }) {
   return (
     <label className="flex items-center gap-2 text-xs text-slate-600">
-      <span className={compact ? "w-12 shrink-0" : "w-20 shrink-0"}>{label}</span>
+      <span className={compact ? "w-12 shrink-0" : "w-24 shrink-0"}>{label}</span>
       <div className="flex min-w-0 flex-1 items-center gap-1">{children}</div>
     </label>
   );
@@ -85,6 +87,25 @@ function IconBtn({ active, onClick, title, children }: { active?: boolean; onCli
   );
 }
 
+/** Fill colour + optional gradient (rect / path). */
+function FillControls({ fill, gradient, angle, set }: { fill: string; gradient?: string; angle?: number; set: (p: Record<string, unknown>, commit?: boolean) => void }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Row label={t("p.fill")}><Color value={fill} onChange={(v, c) => set({ fill: v }, c)} /></Row>
+      <Row label={t("p.useGradient")}>
+        <input type="checkbox" checked={!!gradient} onChange={(e) => set({ gradient: e.target.checked ? "#ffffff" : undefined })} />
+      </Row>
+      {gradient && (
+        <>
+          <Row label={t("p.gradient")}><Color value={gradient} onChange={(v, c) => set({ gradient: v }, c)} /></Row>
+          <Row label={t("p.angle")}><Num value={angle ?? 0} step={15} onChange={(v) => set({ gradientAngle: v })} /></Row>
+        </>
+      )}
+    </>
+  );
+}
+
 export function ElementProperties({
   el,
   cardW,
@@ -100,7 +121,8 @@ export function ElementProperties({
   onDelete: () => void;
   onDuplicate: () => void;
 }) {
-  const set = (patch: Partial<CardElement>, commit = true) => onChange(patch, commit);
+  const { t } = useI18n();
+  const set = (patch: Partial<CardElement> | Record<string, unknown>, commit = true) => onChange(patch as Partial<CardElement>, commit);
 
   return (
     <div>
@@ -111,33 +133,33 @@ export function ElementProperties({
           placeholder={el.type.toUpperCase()}
           onChange={(e) => set({ name: e.target.value })}
         />
-        <button onClick={onDuplicate} title="ចម្លង (Ctrl+D)" className="rounded p-1.5 hover:bg-slate-100">
+        <button onClick={onDuplicate} title={t("p.duplicate")} className="rounded p-1.5 hover:bg-slate-100">
           <Copy className="h-4 w-4" />
         </button>
-        <button onClick={onDelete} title="លុប (Delete)" className="rounded p-1.5 text-red-600 hover:bg-red-50">
+        <button onClick={onDelete} title={t("p.delete")} className="rounded p-1.5 text-red-600 hover:bg-red-50">
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
 
-      <Section title="តម្រឹមលើកាត">
+      <Section title={t("p.align")}>
         <div className="flex flex-wrap gap-1">
-          <IconBtn title="ឆ្វេង" onClick={() => set({ x: 0 })}><AlignStartVertical className="h-4 w-4" /></IconBtn>
-          <IconBtn title="កណ្ដាលផ្ដេក" onClick={() => set({ x: Math.round((cardW - el.width) / 2) })}><AlignCenterVertical className="h-4 w-4" /></IconBtn>
-          <IconBtn title="ស្ដាំ" onClick={() => set({ x: cardW - el.width })}><AlignEndVertical className="h-4 w-4" /></IconBtn>
-          <IconBtn title="លើ" onClick={() => set({ y: 0 })}><AlignStartHorizontal className="h-4 w-4" /></IconBtn>
-          <IconBtn title="កណ្ដាលបញ្ឈរ" onClick={() => set({ y: Math.round((cardH - el.height) / 2) })}><AlignCenterHorizontal className="h-4 w-4" /></IconBtn>
-          <IconBtn title="ក្រោម" onClick={() => set({ y: cardH - el.height })}><AlignEndHorizontal className="h-4 w-4" /></IconBtn>
+          <IconBtn title={t("p.left")} onClick={() => set({ x: 0 })}><AlignStartVertical className="h-4 w-4" /></IconBtn>
+          <IconBtn title={t("p.centerH")} onClick={() => set({ x: Math.round((cardW - el.width) / 2) })}><AlignCenterVertical className="h-4 w-4" /></IconBtn>
+          <IconBtn title={t("p.right")} onClick={() => set({ x: cardW - el.width })}><AlignEndVertical className="h-4 w-4" /></IconBtn>
+          <IconBtn title={t("p.top")} onClick={() => set({ y: 0 })}><AlignStartHorizontal className="h-4 w-4" /></IconBtn>
+          <IconBtn title={t("p.centerV")} onClick={() => set({ y: Math.round((cardH - el.height) / 2) })}><AlignCenterHorizontal className="h-4 w-4" /></IconBtn>
+          <IconBtn title={t("p.bottom")} onClick={() => set({ y: cardH - el.height })}><AlignEndHorizontal className="h-4 w-4" /></IconBtn>
         </div>
       </Section>
 
-      <Section title="ទីតាំង & ទំហំ (px @300dpi)">
+      <Section title={t("p.position")}>
         <div className="grid grid-cols-2 gap-2">
           <Row compact label="X"><Num value={el.x} onChange={(v) => set({ x: v })} /></Row>
           <Row compact label="Y"><Num value={el.y} onChange={(v) => set({ y: v })} /></Row>
-          <Row compact label="ទទឹង"><Num value={el.width} onChange={(v) => set({ width: v })} min={1} /></Row>
-          <Row compact label="កម្ពស់"><Num value={el.height} onChange={(v) => set({ height: v })} /></Row>
-          <Row compact label="បង្វិល°"><Num value={el.rotation} onChange={(v) => set({ rotation: v })} /></Row>
-          <Row compact label="ភាពថ្លា">
+          <Row compact label={t("p.width")}><Num value={el.width} onChange={(v) => set({ width: v })} min={1} /></Row>
+          <Row compact label={t("p.height")}><Num value={el.height} onChange={(v) => set({ height: v })} /></Row>
+          <Row compact label={t("p.rotation")}><Num value={el.rotation} onChange={(v) => set({ rotation: v })} /></Row>
+          <Row compact label={t("p.opacity")}>
             <Num value={Math.round(el.opacity * 100)} min={0} max={100} onChange={(v) => set({ opacity: Math.min(1, Math.max(0, v / 100)) })} />
           </Row>
         </div>
@@ -146,53 +168,92 @@ export function ElementProperties({
       {el.type === "text" && <TextProps el={el} set={set} />}
 
       {el.type === "image" && (
-        <Section title="រូបភាព">
-          <Row label="ប្រភព">
-            <select className={small} value={el.binding} onChange={(e) => set({ binding: e.target.value as "none" })}>
-              <option value="photo">រូបថតបុគ្គលិក (Field)</option>
-              <option value="logo">Logo ក្រុមហ៊ុន</option>
-              <option value="none">រូបភាពថេរ</option>
+        <Section title={t("p.image")}>
+          <Row label={t("p.source")}>
+            <select className={small} value={el.binding} onChange={(e) => set({ binding: e.target.value })}>
+              <option value="photo">{t("p.src.photo")}</option>
+              <option value="logo">{t("p.src.logo")}</option>
+              <option value="signature">{t("p.src.signature")}</option>
+              <option value="none">{t("p.src.none")}</option>
             </select>
           </Row>
           {el.binding === "none" && <ImageUpload folder="assets" aspect="aspect-video" defaultValue={el.src} onChange={(u) => set({ src: u })} />}
-          <Row label="Fit">
-            <select className={small} value={el.fit} onChange={(e) => set({ fit: e.target.value as "cover" })}>
-              <option value="cover">Cover (កាត់ឱ្យពេញ)</option>
-              <option value="contain">Contain (បង្ហាញទាំងមូល)</option>
-              <option value="fill">Fill (ពង្រីកឱ្យពេញ)</option>
+          <Row label={t("p.fit")}>
+            <select className={small} value={el.fit} onChange={(e) => set({ fit: e.target.value })}>
+              <option value="cover">{t("p.fit.cover")}</option>
+              <option value="contain">{t("p.fit.contain")}</option>
+              <option value="fill">{t("p.fit.fill")}</option>
             </select>
           </Row>
-          <Row label="រាងរង្វង់">
-            <input type="checkbox" checked={!!el.circle} onChange={(e) => set({ circle: e.target.checked })} />
+          <Row label={t("p.shape")}>
+            <select className={small} value={clipShapeOf(el)} onChange={(e) => set({ clipShape: e.target.value as ClipShape, circle: false })}>
+              <option value="rect">{t("p.shape.rect")}</option>
+              <option value="circle">{t("p.shape.circle")}</option>
+              <option value="hexagon">{t("p.shape.hexagon")}</option>
+            </select>
           </Row>
-          {!el.circle && <Row label="កាច់ជ្រុង"><Num value={el.cornerRadius} min={0} onChange={(v) => set({ cornerRadius: v })} /></Row>}
-          <Row label="ពណ៌ស៊ុម"><Color value={el.stroke ?? "#ffffff"} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
-          <Row label="ក្រាស់ស៊ុម"><Num value={el.strokeWidth ?? 0} min={0} onChange={(v) => set({ strokeWidth: v })} /></Row>
+          {clipShapeOf(el) === "rect" && <Row label={t("p.corner")}><Num value={el.cornerRadius} min={0} onChange={(v) => set({ cornerRadius: v })} /></Row>}
+          <Row label={t("p.strokeColor")}><Color value={el.stroke ?? "#ffffff"} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
+          <Row label={t("p.strokeWidth")}><Num value={el.strokeWidth ?? 0} min={0} onChange={(v) => set({ strokeWidth: v })} /></Row>
+          {el.binding === "logo" && (
+            <Row label={t("p.placeholder")}><Color value={el.placeholderColor ?? "#1d4ed8"} onChange={(v, c) => set({ placeholderColor: v }, c)} /></Row>
+          )}
         </Section>
       )}
 
       {el.type === "qr" && (
         <Section title="QR Code">
-          <p className="text-xs text-slate-500">QR នីមួយៗមាន Token សម្ងាត់សម្រាប់បុគ្គលិកម្នាក់ៗ ហើយបើកទំព័រផ្ទៀងផ្ទាត់។</p>
-          <Row label="ពណ៌"><Color value={el.fill} onChange={(v, c) => set({ fill: v }, c)} /></Row>
-          <Row label="ផ្ទៃក្រោយ"><Color value={el.background} onChange={(v, c) => set({ background: v }, c)} /></Row>
+          <p className="text-xs text-slate-500">{t("p.qrHint")}</p>
+          <Row label={t("p.color")}><Color value={el.fill} onChange={(v, c) => set({ fill: v }, c)} /></Row>
+          <Row label={t("p.bg")}><Color value={el.background} onChange={(v, c) => set({ background: v }, c)} /></Row>
         </Section>
       )}
 
-      {(el.type === "rect" || el.type === "ellipse") && (
-        <Section title="រូបរាង">
-          <Row label="ពណ៌"><Color value={el.fill} onChange={(v, c) => set({ fill: v }, c)} /></Row>
-          <Row label="ពណ៌ស៊ុម"><Color value={el.stroke ?? "#000000"} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
-          <Row label="ក្រាស់ស៊ុម"><Num value={el.strokeWidth ?? 0} min={0} onChange={(v) => set({ strokeWidth: v })} /></Row>
-          {el.type === "rect" && <Row label="កាច់ជ្រុង"><Num value={el.cornerRadius} min={0} onChange={(v) => set({ cornerRadius: v })} /></Row>}
+      {el.type === "barcode" && (
+        <Section title={t("p.barcode")}>
+          <Row label={t("p.value")}>
+            <select className={small} value={el.value} onChange={(e) => set({ value: e.target.value })}>
+              {["employeeCode", "phone", "nameEn"].map((k) => (
+                <option key={k} value={`{{${k}}}`}>{`{{${k}}}`}</option>
+              ))}
+            </select>
+          </Row>
+          <Row label={t("p.color")}><Color value={el.color} onChange={(v, c) => set({ color: v }, c)} /></Row>
+          <Row label={t("p.bg")}><Color value={el.background} onChange={(v, c) => set({ background: v }, c)} /></Row>
+          <Row label={t("p.showText")}><input type="checkbox" checked={!!el.showText} onChange={(e) => set({ showText: e.target.checked })} /></Row>
+        </Section>
+      )}
+
+      {el.type === "rect" && (
+        <Section title={t("p.shape")}>
+          <FillControls fill={el.fill} gradient={el.gradient} angle={el.gradientAngle} set={set} />
+          <Row label={t("p.strokeColor")}><Color value={el.stroke ?? "#000000"} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
+          <Row label={t("p.strokeWidth")}><Num value={el.strokeWidth ?? 0} min={0} onChange={(v) => set({ strokeWidth: v })} /></Row>
+          <Row label={t("p.corner")}><Num value={el.cornerRadius} min={0} onChange={(v) => set({ cornerRadius: v })} /></Row>
+        </Section>
+      )}
+
+      {el.type === "path" && (
+        <Section title={t("p.shape")}>
+          <FillControls fill={el.fill} gradient={el.gradient} angle={el.gradientAngle} set={set} />
+          <Row label={t("p.strokeColor")}><Color value={el.stroke ?? "#000000"} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
+          <Row label={t("p.strokeWidth")}><Num value={el.strokeWidth ?? 0} min={0} onChange={(v) => set({ strokeWidth: v })} /></Row>
+        </Section>
+      )}
+
+      {el.type === "ellipse" && (
+        <Section title={t("p.shape")}>
+          <Row label={t("p.fill")}><Color value={el.fill} onChange={(v, c) => set({ fill: v }, c)} /></Row>
+          <Row label={t("p.strokeColor")}><Color value={el.stroke ?? "#000000"} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
+          <Row label={t("p.strokeWidth")}><Num value={el.strokeWidth ?? 0} min={0} onChange={(v) => set({ strokeWidth: v })} /></Row>
         </Section>
       )}
 
       {el.type === "line" && (
-        <Section title="បន្ទាត់">
-          <Row label="ពណ៌"><Color value={el.stroke} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
-          <Row label="ក្រាស់"><Num value={el.strokeWidth} min={1} onChange={(v) => set({ strokeWidth: v })} /></Row>
-          <Row label="ដាច់ៗ"><input type="checkbox" checked={!!el.dash} onChange={(e) => set({ dash: e.target.checked })} /></Row>
+        <Section title={t("p.line")}>
+          <Row label={t("p.color")}><Color value={el.stroke} onChange={(v, c) => set({ stroke: v }, c)} /></Row>
+          <Row label={t("p.thickness")}><Num value={el.strokeWidth} min={1} onChange={(v) => set({ strokeWidth: v })} /></Row>
+          <Row label={t("p.dash")}><input type="checkbox" checked={!!el.dash} onChange={(e) => set({ dash: e.target.checked })} /></Row>
         </Section>
       )}
 
@@ -204,121 +265,109 @@ export function ElementProperties({
                 key={n}
                 title={n}
                 onClick={() => set({ icon: n })}
-                className={cn("rounded border p-1 text-[9px]", el.icon === n ? "border-brand bg-brand/10" : "border-slate-200")}
+                className={cn("rounded border p-1", el.icon === n ? "border-brand bg-brand/10" : "border-slate-200")}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img alt={n} className="mx-auto h-5 w-5" src={`data:image/svg+xml;utf8,${encodeURIComponent(iconPreview(n))}`} />
+                <img alt={n} className="mx-auto h-5 w-5" src={`data:image/svg+xml;utf8,${encodeURIComponent(iconSvg(n, "#334155", 2))}`} />
               </button>
             ))}
           </div>
-          <Row label="ពណ៌"><Color value={el.color} onChange={(v, c) => set({ color: v }, c)} /></Row>
-          <Row label="ក្រាស់"><Num value={el.strokeWidth} step={0.25} min={0.5} onChange={(v) => set({ strokeWidth: v })} /></Row>
+          <Row label={t("p.color")}><Color value={el.color} onChange={(v, c) => set({ color: v }, c)} /></Row>
+          <Row label={t("p.thickness")}><Num value={el.strokeWidth} step={0.25} min={0.5} onChange={(v) => set({ strokeWidth: v })} /></Row>
         </Section>
       )}
     </div>
   );
 }
 
-const iconPreview = (n: string) => iconSvg(n, "#334155", 2);
-
 function TextProps({ el, set }: { el: TextElement; set: (p: Partial<TextElement>, commit?: boolean) => void }) {
+  const { t, lang } = useI18n();
   const bold = el.fontStyle.includes("bold");
   const italic = el.fontStyle.includes("italic");
-  const style = (b: boolean, i: boolean) => ((b && i ? "bold italic" : b ? "bold" : i ? "italic" : "normal") as TextElement["fontStyle"]);
+  const style = (b: boolean, i: boolean) => (b && i ? "bold italic" : b ? "bold" : i ? "italic" : "normal") as TextElement["fontStyle"];
   return (
-    <Section title="អក្សរ">
+    <Section title={t("p.text")}>
       <textarea
         className={cn(inputClass, "h-auto min-h-16 py-1.5 text-sm")}
         value={el.text}
         onChange={(e) => set({ text: e.target.value }, false)}
         onBlur={(e) => set({ text: e.target.value }, true)}
       />
-      <select
-        className={small}
-        value=""
-        onChange={(e) => {
-          if (e.target.value) set({ text: `${el.text}{{${e.target.value}}}` });
-        }}
-      >
-        <option value="">+ បញ្ចូល Field ទិន្នន័យ…</option>
+      <select className={small} value="" onChange={(e) => e.target.value && set({ text: `${el.text}{{${e.target.value}}}` })}>
+        <option value="">{t("p.insertField")}</option>
         {CARD_FIELDS.map((f) => (
-          <option key={f.key} value={f.key}>{f.label} — {`{{${f.key}}}`}</option>
+          <option key={f.key} value={f.key}>{f[lang]} — {`{{${f.key}}}`}</option>
         ))}
       </select>
-      <Row label="ពុម្ពអក្សរ">
+      <Row label={t("p.font")}>
         <select className={small} value={el.fontFamily} onChange={(e) => set({ fontFamily: e.target.value })} style={{ fontFamily: el.fontFamily }}>
           {FONT_OPTIONS.map((f) => (
             <option key={f.family} value={f.family} style={{ fontFamily: f.family }}>{f.label}</option>
           ))}
         </select>
       </Row>
-      <Row label="ទំហំ"><Num value={el.fontSize} min={4} onChange={(v) => set({ fontSize: v })} /></Row>
-      <Row label="ពណ៌"><Color value={el.fill} onChange={(v, c) => set({ fill: v }, c)} /></Row>
+      <Row label={t("p.size")}><Num value={el.fontSize} min={4} onChange={(v) => set({ fontSize: v })} /></Row>
+      <Row label={t("p.color")}><Color value={el.fill} onChange={(v, c) => set({ fill: v }, c)} /></Row>
       <div className="flex flex-wrap gap-1">
-        <IconBtn title="ដិត" active={bold} onClick={() => set({ fontStyle: style(!bold, italic) })}><Bold className="h-4 w-4" /></IconBtn>
-        <IconBtn title="ទ្រេត" active={italic} onClick={() => set({ fontStyle: style(bold, !italic) })}><Italic className="h-4 w-4" /></IconBtn>
+        <IconBtn title={t("p.bold")} active={bold} onClick={() => set({ fontStyle: style(!bold, italic) })}><Bold className="h-4 w-4" /></IconBtn>
+        <IconBtn title={t("p.italic")} active={italic} onClick={() => set({ fontStyle: style(bold, !italic) })}><Italic className="h-4 w-4" /></IconBtn>
         <span className="mx-1 w-px bg-slate-200" />
-        <IconBtn title="ឆ្វេង" active={el.align === "left"} onClick={() => set({ align: "left" })}><AlignLeft className="h-4 w-4" /></IconBtn>
-        <IconBtn title="កណ្ដាល" active={el.align === "center"} onClick={() => set({ align: "center" })}><AlignCenter className="h-4 w-4" /></IconBtn>
-        <IconBtn title="ស្ដាំ" active={el.align === "right"} onClick={() => set({ align: "right" })}><AlignRight className="h-4 w-4" /></IconBtn>
+        <IconBtn title={t("p.left")} active={el.align === "left"} onClick={() => set({ align: "left" })}><AlignLeft className="h-4 w-4" /></IconBtn>
+        <IconBtn title={t("p.center")} active={el.align === "center"} onClick={() => set({ align: "center" })}><AlignCenter className="h-4 w-4" /></IconBtn>
+        <IconBtn title={t("p.right")} active={el.align === "right"} onClick={() => set({ align: "right" })}><AlignRight className="h-4 w-4" /></IconBtn>
       </div>
-      <Row label="បញ្ឈរ">
+      <Row label={t("p.vertical")}>
         <select className={small} value={el.verticalAlign} onChange={(e) => set({ verticalAlign: e.target.value as "top" })}>
-          <option value="top">លើ</option>
-          <option value="middle">កណ្ដាល</option>
-          <option value="bottom">ក្រោម</option>
+          <option value="top">{t("p.top")}</option>
+          <option value="middle">{t("p.center")}</option>
+          <option value="bottom">{t("p.bottom")}</option>
         </select>
       </Row>
-      <Row label="គម្លាតបន្ទាត់"><Num value={el.lineHeight} step={0.05} min={0.5} onChange={(v) => set({ lineHeight: v })} /></Row>
-      <Row label="គម្លាតអក្សរ"><Num value={el.letterSpacing} step={0.5} onChange={(v) => set({ letterSpacing: v })} /></Row>
-      <Row label="បង្រួមឱ្យល្មម">
+      <Row label={t("p.lineHeight")}><Num value={el.lineHeight} step={0.05} min={0.5} onChange={(v) => set({ lineHeight: v })} /></Row>
+      <Row label={t("p.letterSpacing")}><Num value={el.letterSpacing} step={0.5} onChange={(v) => set({ letterSpacing: v })} /></Row>
+      <Row label={t("p.autoFit")}>
         <input type="checkbox" checked={!!el.autoFit} onChange={(e) => set({ autoFit: e.target.checked })} />
-        <span className="text-[11px] text-slate-400">សម្រាប់ឈ្មោះវែង</span>
+        <span className="text-[11px] text-slate-400">{t("p.autoFitHint")}</span>
       </Row>
     </Section>
   );
 }
 
-export function BackgroundProperties({
-  bg,
-  onChange,
-}: {
-  bg: CardBackground;
-  onChange: (patch: Partial<CardBackground>, commit?: boolean) => void;
-}) {
+export function BackgroundProperties({ bg, onChange }: { bg: CardBackground; onChange: (patch: Partial<CardBackground>, commit?: boolean) => void }) {
+  const { t } = useI18n();
   return (
     <>
-      <Section title="ផ្ទៃខាងក្រោយ">
-        <Row label="ពណ៌"><Color value={bg.color} onChange={(v, c) => onChange({ color: v }, c)} /></Row>
-        <div className="text-xs text-slate-600">រូបគំរូកាត / រូបផ្ទៃក្រោយ</div>
+      <Section title={t("p.background")}>
+        <Row label={t("p.color")}><Color value={bg.color} onChange={(v, c) => onChange({ color: v }, c)} /></Row>
+        <div className="text-xs text-slate-600">{t("p.bgImage")}</div>
         <ImageUpload
           key={bg.imageUrl ?? "none"}
           folder="templates"
           aspect="aspect-[85.6/54]"
           defaultValue={bg.imageUrl}
-          label="Upload រូបគំរូកាត"
+          label={t("p.uploadTpl")}
           onChange={(u) => onChange({ imageUrl: u || undefined })}
         />
         {bg.imageUrl && (
           <>
-            <Row label="Fit">
+            <Row label={t("p.fit")}>
               <select className={small} value={bg.imageFit} onChange={(e) => onChange({ imageFit: e.target.value as "cover" })}>
-                <option value="fill">Fill</option>
-                <option value="cover">Cover</option>
-                <option value="contain">Contain</option>
+                <option value="fill">{t("p.fit.fill")}</option>
+                <option value="cover">{t("p.fit.cover")}</option>
+                <option value="contain">{t("p.fit.contain")}</option>
               </select>
             </Row>
             <label className="flex items-start gap-2 text-xs text-slate-600">
               <input type="checkbox" className="mt-0.5" checked={!!bg.imageAsGuide} onChange={(e) => onChange({ imageAsGuide: e.target.checked })} />
-              <span>ប្រើជារូបយោងតែប៉ុណ្ណោះ (មិនបោះពុម្ព) — សម្រាប់គូរតាមគំរូ</span>
+              <span>{t("p.guide")}</span>
             </label>
           </>
         )}
       </Section>
-      <Section title="ស៊ុម & ជ្រុង">
-        <Row label="ពណ៌ស៊ុម"><Color value={bg.borderColor} onChange={(v, c) => onChange({ borderColor: v }, c)} /></Row>
-        <Row label="ក្រាស់ស៊ុម"><Num value={bg.borderWidth} min={0} onChange={(v) => onChange({ borderWidth: v })} /></Row>
-        <Row label="កាច់ជ្រុង"><Num value={bg.borderRadius} min={0} onChange={(v) => onChange({ borderRadius: v })} /></Row>
+      <Section title={t("p.border")}>
+        <Row label={t("p.strokeColor")}><Color value={bg.borderColor} onChange={(v, c) => onChange({ borderColor: v }, c)} /></Row>
+        <Row label={t("p.strokeWidth")}><Num value={bg.borderWidth} min={0} onChange={(v) => onChange({ borderWidth: v })} /></Row>
+        <Row label={t("p.radius")}><Num value={bg.borderRadius} min={0} onChange={(v) => onChange({ borderRadius: v })} /></Row>
       </Section>
     </>
   );
