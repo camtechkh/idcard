@@ -72,7 +72,7 @@ export function ImageUpload({
         ) : (
           <div className="flex flex-col items-center gap-1 p-3 text-center text-slate-500">
             <ImagePlus className="h-7 w-7" />
-            <span className="text-xs">{label}</span>
+            <span className="text-sm">{label}</span>
           </div>
         )}
         {busy && (
@@ -94,7 +94,7 @@ export function ImageUpload({
           </button>
         )}
       </div>
-      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+      {err && <p className="mt-1 text-sm text-red-600">{err}</p>}
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
     </div>
   );

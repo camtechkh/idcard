@@ -58,7 +58,7 @@ export default async function Dashboard() {
             </div>
             <div className="text-3xl font-bold tabular-nums">{s.value}</div>
             <div className="text-sm text-slate-500">{s.label}</div>
-            {s.sub && <div className="mt-1 text-xs text-slate-400">{s.sub}</div>}
+            {s.sub && <div className="mt-1 text-sm text-slate-400">{s.sub}</div>}
           </Card>
         ))}
       </div>
@@ -92,12 +92,12 @@ export default async function Dashboard() {
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{lang === "km" ? `${e.nameKh} · ${e.nameEn}` : `${e.nameEn} · ${e.nameKh}`}</div>
-                      <div className="truncate text-xs text-slate-500">
+                      <div className="truncate text-sm text-slate-500">
                         {e.employeeCode} · {e.position ?? "—"} · {e.department?.name ?? "—"}
                       </div>
                     </div>
                     <Badge className={STATUS_LABEL[e.status].color}>{STATUS_LABEL[e.status][lk(lang)]}</Badge>
-                    <span className="hidden w-24 text-right text-xs text-slate-400 sm:block">{formatDate(e.createdAt)}</span>
+                    <span className="hidden w-24 text-right text-sm text-slate-400 sm:block">{formatDate(e.createdAt)}</span>
                   </Link>
                 </li>
               ))}

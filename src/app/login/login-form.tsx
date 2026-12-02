@@ -55,7 +55,7 @@ export function LoginForm({ firstRun, appName, logoUrl }: { firstRun: boolean; a
       </div>
 
       {firstRun && (
-        <div className="mb-4 flex gap-2 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+        <div className="mb-4 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm leading-relaxed text-amber-900">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{t("login.firstRun")}</span>
         </div>

@@ -123,15 +123,15 @@ export function ExportStudio({
   const pxH = Math.round((template.heightMm / 25.4) * dpi);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-6">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-6">
         {/* preview */}
         <Card className="p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">{t("exp.preview")}</h2>
             <div className="flex items-center gap-2 text-sm">
               {chosen.length > 1 && (
-                <Select className="h-8 w-56 text-xs" value={previewIdx} onChange={(e) => setPreviewIdx(Number(e.target.value))}>
+                <Select className="h-8 w-56 text-sm" value={previewIdx} onChange={(e) => setPreviewIdx(Number(e.target.value))}>
                   {chosen.map((e, i) => (
                     <option key={e.id} value={i}>{e.employeeCode} · {e.nameEn}</option>
                   ))}
@@ -142,18 +142,18 @@ export function ExportStudio({
               </Link>
             </div>
           </div>
-          <div className="canvas-bg flex min-h-64 flex-wrap items-center justify-center gap-6 rounded-xl p-6">
+          <div className="canvas-bg flex min-h-64 flex-wrap items-center justify-center gap-4 rounded-xl p-3 sm:gap-6 sm:p-6">
             {!previewEmp && <p className="text-sm text-slate-500">{t("exp.choose")}</p>}
             {previewEmp &&
               (["front", "back"] as const).map((s) => (
-                <div key={s} className={cn("text-center", !sideList.includes(s) && "opacity-30")}>
+                <div key={s} className={cn("w-full text-center sm:w-auto", !sideList.includes(s) && "opacity-30")}>
                   {preview[s] ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={preview[s]} alt={s} className="max-h-72 max-w-full rounded-lg shadow-xl" />
+                    <img src={preview[s]} alt={s} className="mx-auto max-h-72 w-full max-w-full rounded-lg object-contain shadow-xl sm:w-auto" />
                   ) : (
                     <div className="flex h-40 w-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
                   )}
-                  <div className="mt-2 text-xs text-slate-500">{s === "front" ? t("des.front") : t("des.back")}</div>
+                  <div className="mt-2 text-sm text-slate-500">{s === "front" ? t("des.front") : t("des.back")}</div>
                 </div>
               ))}
           </div>
@@ -196,10 +196,10 @@ export function ExportStudio({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{lang === "km" ? `${e.nameKh} · ${e.nameEn}` : `${e.nameEn} · ${e.nameKh}`}</div>
-                    <div className="truncate text-xs text-slate-500">{e.employeeCode} · {e.position ?? "—"} · {e.department ?? "—"}</div>
+                    <div className="truncate text-sm text-slate-500">{e.employeeCode} · {e.position ?? "—"} · {e.department ?? "—"}</div>
                   </div>
-                  {!e.photoUrl && <span className="text-[11px] text-amber-600">{t("exp.noPhoto")}</span>}
-                  <span className={cn("rounded-full px-2 py-0.5 text-[11px]", STATUS_LABEL[e.status]?.color)}>{STATUS_LABEL[e.status]?.[lk(lang)]}</span>
+                  {!e.photoUrl && <span className="text-xs text-amber-600">{t("exp.noPhoto")}</span>}
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs", STATUS_LABEL[e.status]?.color)}>{STATUS_LABEL[e.status]?.[lk(lang)]}</span>
                 </label>
               </li>
             ))}
@@ -210,7 +210,7 @@ export function ExportStudio({
 
       {/* options */}
       <div>
-        <Card className="sticky top-6 space-y-4 p-5">
+        <Card className="space-y-4 p-5 lg:sticky lg:top-6">
           <Field label={t("exp.template")}>
             <Select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
               {templates.map((t) => (
@@ -260,7 +260,7 @@ export function ExportStudio({
 
           {busy && progress.total > 0 && (
             <div>
-              <div className="mb-1 flex justify-between text-xs text-slate-500">
+              <div className="mb-1 flex justify-between text-sm text-slate-500">
                 <span>{t("exp.generating")}</span>
                 <span>{progress.done}/{progress.total}</span>
               </div>
@@ -270,7 +270,7 @@ export function ExportStudio({
             </div>
           )}
           {error && <p className="text-sm text-red-600">{error}</p>}
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-sm leading-relaxed text-slate-500">
             {t("exp.a4Hint")}
           </p>
         </Card>

@@ -73,7 +73,7 @@ export default async function TemplatesPage() {
                       </Badge>
                     )}
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-500">
+                  <div className="mt-0.5 text-sm text-slate-500">
                     {tp.widthMm}×{tp.heightMm}mm · {t("tpl.used", { n: tp._count.cards })} · {formatDate(tp.updatedAt)}
                   </div>
                 </div>

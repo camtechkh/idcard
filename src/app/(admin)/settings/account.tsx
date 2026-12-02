@@ -78,7 +78,7 @@ export function AccountSection({ me, users }: { me: { id: string; email: string;
               <Input name="confirm" type="password" required minLength={8} autoComplete="new-password" />
             </Field>
           </div>
-          <p className="text-xs text-slate-500">{t("acc.pwHint")}</p>
+          <p className="text-sm text-slate-500">{t("acc.pwHint")}</p>
           <div className="flex items-center gap-3">
             <Button disabled={pwPending}>
               {pwPending && <Loader2 className="h-4 w-4 animate-spin" />} {t("acc.updatePw")}
@@ -100,7 +100,7 @@ export function AccountSection({ me, users }: { me: { id: string; email: string;
                 setSignedOut(true);
               })
             }
-            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800"
+            className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"
           >
             <LogOut className="h-3.5 w-3.5" /> {signedOut ? t("acc.signOutAllDone") : t("acc.signOutAll")}
           </button>
@@ -117,7 +117,7 @@ export function AccountSection({ me, users }: { me: { id: string; email: string;
                   {u.id === me.id && <Badge className="ml-1 bg-brand/10 text-brand">{t("acc.you")}</Badge>}
                   {u.role === "owner" && <Badge className="ml-1 bg-amber-100 text-amber-800">owner</Badge>}
                 </div>
-                <div className="truncate text-xs text-slate-500">
+                <div className="truncate text-sm text-slate-500">
                   {u.email} · {t("acc.lastLogin")}: {u.lastLoginAt ? formatDate(u.lastLoginAt) : t("acc.never")}
                 </div>
               </div>

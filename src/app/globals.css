@@ -8,6 +8,8 @@
 }
 
 :root {
+  /* Bigger base text (all rem-based sizes scale with it) */
+  font-size: 17px;
   --r-btn: 10px;
   --r-ui: 10px;
   --r-card: 14px;
@@ -22,6 +24,21 @@ body {
 
 body {
   font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (min-width: 1280px) {
+  :root {
+    font-size: 18px;
+  }
+}
+
+/* comfortable touch targets on phones */
+@media (pointer: coarse) {
+  input, select, textarea, button {
+    font-size: max(16px, 1rem); /* also stops iOS zooming into inputs */
+  }
 }
 
 /* checkerboard behind the design canvas */
@@ -48,6 +65,7 @@ html.dark body {
   color: #e2e8f0;
 }
 .dark .bg-white { background-color: #111827; }
+.dark .bg-white\/95 { background-color: rgb(17 24 39 / 0.95); }
 .dark .bg-white\/60, .dark .bg-white\/70 { background-color: rgb(17 24 39 / 0.7); }
 .dark .bg-slate-50 { background-color: #0f172a; }
 .dark .bg-slate-100 { background-color: #1e293b; }

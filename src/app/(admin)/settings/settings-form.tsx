@@ -33,7 +33,7 @@ export function SettingsForm({ settings, fieldOptions, detectedUrl }: { settings
         </div>
         <div className="grid gap-5 sm:grid-cols-[160px_1fr]">
           <Field label={t("set.favicon")} hint={t("set.faviconHint")}>
-            <ImageUpload name="faviconUrl" folder="logos" defaultValue={settings.faviconUrl} aspect="aspect-square" label={t("set.favicon")} />
+            <ImageUpload className="max-w-40" name="faviconUrl" folder="logos" defaultValue={settings.faviconUrl} aspect="aspect-square" label={t("set.favicon")} />
           </Field>
           <div className="grid content-start gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -75,10 +75,10 @@ export function SettingsForm({ settings, fieldOptions, detectedUrl }: { settings
         <div className="grid gap-5 sm:grid-cols-[160px_1fr]">
           <div className="space-y-4">
             <Field label={t("set.logo")}>
-              <ImageUpload name="logoUrl" folder="logos" defaultValue={settings.logoUrl} aspect="aspect-square" label={t("set.logo")} />
+              <ImageUpload className="max-w-40" name="logoUrl" folder="logos" defaultValue={settings.logoUrl} aspect="aspect-square" label={t("set.logo")} />
             </Field>
             <Field label={t("set.signature")} hint={t("set.signatureHint")}>
-              <ImageUpload name="signatureUrl" folder="logos" defaultValue={settings.signatureUrl} aspect="aspect-[3/1]" label={t("set.signature")} />
+              <ImageUpload className="max-w-56" name="signatureUrl" folder="logos" defaultValue={settings.signatureUrl} aspect="aspect-[3/1]" label={t("set.signature")} />
             </Field>
           </div>
           <div className="grid content-start gap-4 sm:grid-cols-2">
@@ -127,7 +127,7 @@ export function SettingsForm({ settings, fieldOptions, detectedUrl }: { settings
 
         <div className="mt-5">
           <div className="mb-2 text-sm font-medium text-slate-700">{t("set.publicTitle")}</div>
-          <p className="mb-3 text-xs text-slate-500">{t("set.publicDesc")}</p>
+          <p className="mb-3 text-sm text-slate-500">{t("set.publicDesc")}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {fieldOptions.map((k) => (
               <label key={k} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">

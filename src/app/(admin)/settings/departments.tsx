@@ -34,7 +34,7 @@ export function Departments({ departments }: { departments: { id: string; name: 
               {d.nameKh && <b className="mr-2">{d.nameKh}</b>}
               <span className="text-slate-500">{d.name}</span>
             </span>
-            <span className="text-xs text-slate-400">{t("common.persons", { n: d.count })}</span>
+            <span className="text-sm text-slate-400">{t("common.persons", { n: d.count })}</span>
             <button
               disabled={pending}
               className="rounded p-1.5 text-red-500 hover:bg-red-50"

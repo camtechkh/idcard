@@ -106,7 +106,7 @@ export function Gallery({ company }: { company: CompanyInfo }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold">{name}</div>
-                  <div className="text-xs text-slate-500">{p.lang === "km" ? t("gal.khmer") : t("gal.english")} · {oLabel}</div>
+                  <div className="text-sm text-slate-500">{p.lang === "km" ? t("gal.khmer") : t("gal.english")} · {oLabel}</div>
                 </div>
                 <form action={createTemplate}>
                   <input type="hidden" name="kind" value={`preset:${p.id}:${orientation}`} />
@@ -125,7 +125,7 @@ export function Gallery({ company }: { company: CompanyInfo }) {
                         <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
                       </div>
                     )}
-                    <div className="mt-1.5 text-[11px] text-slate-500">{s === "front" ? t("gal.front") : t("gal.back")}</div>
+                    <div className="mt-1.5 text-xs text-slate-500">{s === "front" ? t("gal.front") : t("gal.back")}</div>
                   </div>
                 ))}
               </div>

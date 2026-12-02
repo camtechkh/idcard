@@ -56,7 +56,7 @@ export function NewTemplateDialog() {
               <LayoutGrid className="h-6 w-6 text-brand" />
               <div>
                 <div className="text-sm font-semibold">{t("tpl.gallery")}</div>
-                <div className="text-xs text-slate-500">{t("new.galleryDesc")}</div>
+                <div className="text-sm text-slate-500">{t("new.galleryDesc")}</div>
               </div>
             </Link>
 
@@ -83,7 +83,7 @@ export function NewTemplateDialog() {
                   <k.icon className="mt-0.5 h-5 w-5 text-brand" />
                   <div>
                     <div className="text-sm font-semibold">{k.label}</div>
-                    <div className="text-xs text-slate-500">{k.desc}</div>
+                    <div className="text-sm text-slate-500">{k.desc}</div>
                   </div>
                 </button>
               ))}
@@ -114,7 +114,7 @@ export function NewTemplateDialog() {
                 <Field label={t("new.back")}>
                   <ImageUpload name="bgBack" folder="templates" aspect="aspect-[85.6/54]" label={t("new.uploadBack")} />
                 </Field>
-                <p className="col-span-2 text-xs text-slate-500">{t("new.uploadHint")}</p>
+                <p className="col-span-2 text-sm text-slate-500">{t("new.uploadHint")}</p>
               </div>
             )}
 

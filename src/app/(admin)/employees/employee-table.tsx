@@ -60,23 +60,23 @@ export function EmployeeTable({
   return (
     <Card>
       <form action={applyFilters} className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
-        <div className="relative min-w-60 flex-1">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-60">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input name="q" defaultValue={filters.q} placeholder={t("emp.searchPh")} className="pl-9" />
         </div>
-        <Select name="dept" defaultValue={filters.dept} className="w-44">
+        <Select name="dept" defaultValue={filters.dept} className="w-full sm:w-48">
           <option value="">{t("emp.allDepts")}</option>
           {departments.map((d) => (
             <option key={d.id} value={d.id}>{d.name}</option>
           ))}
         </Select>
-        <Select name="status" defaultValue={filters.status} className="w-44">
+        <Select name="status" defaultValue={filters.status} className="w-full sm:w-48">
           <option value="">{t("emp.allStatus")}</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => (
             <option key={k} value={k}>{v[lk(lang)]}</option>
           ))}
         </Select>
-        <Button variant="secondary">{t("common.search")}</Button>
+        <Button variant="secondary" className="w-full sm:w-auto">{t("common.search")}</Button>
       </form>
 
       {selected.size > 0 && (
@@ -106,7 +106,7 @@ export function EmployeeTable({
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+          <thead className="bg-slate-50 text-left text-sm uppercase text-slate-500">
             <tr>
               <th className="w-10 px-4 py-3">
                 <input
@@ -116,11 +116,11 @@ export function EmployeeTable({
                 />
               </th>
               <th className="px-2 py-3">{t("emp.col.employee")}</th>
-              <th className="px-2 py-3">{t("emp.col.code")}</th>
-              <th className="px-2 py-3">{t("emp.col.position")}</th>
-              <th className="px-2 py-3">{t("emp.col.phone")}</th>
-              <th className="px-2 py-3">{t("emp.col.expiry")}</th>
-              <th className="px-2 py-3">{t("emp.col.status")}</th>
+              <th className="hidden px-2 py-3 sm:table-cell">{t("emp.col.code")}</th>
+              <th className="hidden px-2 py-3 md:table-cell">{t("emp.col.position")}</th>
+              <th className="hidden px-2 py-3 lg:table-cell">{t("emp.col.phone")}</th>
+              <th className="hidden px-2 py-3 xl:table-cell">{t("emp.col.expiry")}</th>
+              <th className="hidden px-2 py-3 sm:table-cell">{t("emp.col.status")}</th>
               <th className="w-24 px-4 py-3" />
             </tr>
           </thead>
@@ -143,7 +143,7 @@ export function EmployeeTable({
                     <div className="flex items-center gap-3">
                       {e.photoUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={e.photoUrl} alt="" className="h-10 w-10 rounded-full object-cover" />
+                        <img src={e.photoUrl} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
                       ) : (
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 font-semibold text-slate-600">
                           {e.nameEn.slice(0, 1)}
@@ -151,18 +151,19 @@ export function EmployeeTable({
                       )}
                       <div>
                         <div className="font-medium">{lang === "km" ? e.nameKh : e.nameEn}</div>
-                        <div className="text-xs text-slate-500">{lang === "km" ? e.nameEn : e.nameKh}</div>
+                        <div className="text-sm text-slate-500">{lang === "km" ? e.nameEn : e.nameKh}</div>
+                        <div className="text-sm text-slate-500 sm:hidden">{e.employeeCode} · {e.position ?? "—"}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-2 py-2.5 font-mono text-xs">{e.employeeCode}</td>
-                  <td className="px-2 py-2.5">
+                  <td className="hidden px-2 py-3 font-mono text-sm sm:table-cell">{e.employeeCode}</td>
+                  <td className="hidden px-2 py-3 md:table-cell">
                     <div>{e.position ?? "—"}</div>
-                    <div className="text-xs text-slate-500">{e.department ?? ""}</div>
+                    <div className="text-sm text-slate-500">{e.department ?? ""}</div>
                   </td>
-                  <td className="px-2 py-2.5">{e.phone ?? "—"}</td>
-                  <td className={`px-2 py-2.5 ${expired ? "font-medium text-red-600" : ""}`}>{formatDate(e.expiryDate) || "—"}</td>
-                  <td className="px-2 py-2.5">
+                  <td className="hidden px-2 py-3 lg:table-cell">{e.phone ?? "—"}</td>
+                  <td className={`hidden px-2 py-3 xl:table-cell ${expired ? "font-medium text-red-600" : ""}`}>{formatDate(e.expiryDate) || "—"}</td>
+                  <td className="hidden px-2 py-3 sm:table-cell">
                     <Badge className={STATUS_LABEL[e.status]?.color}>{STATUS_LABEL[e.status]?.[lk(lang)]}</Badge>
                   </td>
                   <td className="px-4 py-2.5">

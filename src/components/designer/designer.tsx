@@ -34,6 +34,7 @@ import {
   PenLine,
   Hexagon,
   Shapes,
+  SlidersHorizontal,
 } from "lucide-react";
 import { saveTemplate } from "@/app/actions/templates";
 import { uploadFile } from "@/components/image-upload";
@@ -83,6 +84,7 @@ export function Designer({ template, employees, company }: Props) {
   const [rawText, setRawText] = useState(false);
   const [snap, setSnap] = useState(true);
   const [panel, setPanel] = useState<"props" | "layers">("props");
+  const [panelOpen, setPanelOpen] = useState(false); // phone/tablet drawer
   const [saving, startSave] = useTransition();
   const [savedDesign, setSavedDesign] = useState<CardDesign>(template.design);
   const [savedName, setSavedName] = useState(template.name);
@@ -316,17 +318,17 @@ export function Designer({ template, employees, company }: Props) {
   return (
     <div className="flex h-screen flex-col bg-slate-100">
       {/* ---------- top bar ---------- */}
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4">
+      <header className="flex h-14 shrink-0 items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-2 sm:gap-3 sm:px-4">
         <Link href="/templates" className="rounded-md p-2 hover:bg-slate-100" title={t("common.back")}>
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-64 rounded-md border border-transparent px-2 py-1 font-semibold outline-none hover:border-slate-200 focus:border-brand"
+          className="w-28 min-w-0 rounded-md border border-transparent px-2 py-1 font-semibold outline-none hover:border-slate-200 focus:border-brand sm:w-48 lg:w-64"
         />
-        {dirty && <span className="text-xs text-amber-600">{t("des.unsaved")}</span>}
-        <div className="mx-2 h-6 w-px bg-slate-200" />
+        {dirty && <span className="hidden whitespace-nowrap text-sm text-amber-600 md:inline">{t("des.unsaved")}</span>}
+        <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
         <button className="rounded-md p-2 hover:bg-slate-100 disabled:opacity-30" disabled={!history.canUndo} onClick={history.undo} title={t("des.undo")}>
           <Undo2 className="h-4 w-4" />
         </button>
@@ -341,16 +343,16 @@ export function Designer({ template, employees, company }: Props) {
                 setSideKey(k);
                 setSelectedId(null);
               }}
-              className={cn("rounded-md px-3 py-1 text-sm", sideKey === k ? "bg-white font-semibold shadow-sm" : "text-slate-500")}
+              className={cn("whitespace-nowrap rounded-md px-2 py-1 text-sm sm:px-3", sideKey === k ? "bg-white font-semibold shadow-sm" : "text-slate-500")}
             >
               {k === "front" ? t("des.front") : t("des.back")}
             </button>
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-slate-500">
-            {t("des.previewWith")}
-            <select className="h-8 max-w-48 rounded-md border border-slate-300 px-2 text-xs" value={previewId} onChange={(e) => setPreviewId(e.target.value)}>
+          <label className="flex items-center gap-1.5 text-sm text-slate-500">
+            <span className="hidden whitespace-nowrap xl:inline">{t("des.previewWith")}</span>
+            <select className="h-9 w-28 rounded-md border border-slate-300 px-2 text-sm sm:w-44" value={previewId} onChange={(e) => setPreviewId(e.target.value)}>
               <option value="sample">{t("des.sample")}</option>
               {employees.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -361,25 +363,32 @@ export function Designer({ template, employees, company }: Props) {
           </label>
           <button
             onClick={() => setRawText((r) => !r)}
-            className={cn("flex h-8 items-center gap-1 rounded-md border px-2 text-xs", rawText ? "border-brand bg-brand/10 text-brand" : "border-slate-300")}
+            className={cn("hidden h-9 items-center gap-1 rounded-md border px-2 text-sm sm:flex", rawText ? "border-brand bg-brand/10 text-brand" : "border-slate-300")}
             title={t("des.fieldsTip")}
           >
             <Braces className="h-3.5 w-3.5" /> Fields
           </button>
-          {message && <span className="text-sm text-emerald-700">{message}</span>}
+          {message && <span className="hidden whitespace-nowrap text-sm text-emerald-700 md:inline">{message}</span>}
+          <button
+            onClick={() => setPanelOpen((o) => !o)}
+            className={cn("flex h-9 items-center gap-1 rounded-md border px-2 text-sm lg:hidden", selected || panelOpen ? "border-brand bg-brand/10 text-brand" : "border-slate-300")}
+            title={t("des.props")}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
           <button
             onClick={save}
             disabled={saving}
-            className="flex h-9 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+            className="flex h-9 shrink-0 items-center gap-2 rounded-[var(--r-btn)] bg-brand px-3 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 sm:px-4"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {t("common.save")}
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} <span className="hidden sm:inline">{t("common.save")}</span>
           </button>
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
         {/* ---------- left tools ---------- */}
-        <aside className="flex w-20 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white p-2">
+        <aside className="flex w-16 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white p-1.5 sm:w-20 sm:p-2">
           <button className={tool} onClick={() => addText()}>
             <Type className="h-5 w-5" /> {t("des.tool.text")}
           </button>
@@ -484,8 +493,14 @@ export function Designer({ template, employees, company }: Props) {
           </div>
         </main>
 
-        {/* ---------- right panel ---------- */}
-        <aside className="flex w-80 shrink-0 flex-col border-l border-slate-200 bg-white">
+        {/* ---------- right panel (drawer on phones / tablets) ---------- */}
+        {panelOpen && <div className="fixed inset-0 top-14 z-20 bg-black/30 lg:hidden" onClick={() => setPanelOpen(false)} />}
+        <aside
+          className={cn(
+            "fixed bottom-0 right-0 top-14 z-30 flex w-80 max-w-[88vw] shrink-0 flex-col border-l border-slate-200 bg-white shadow-2xl transition-transform duration-200 lg:static lg:z-auto lg:max-w-none lg:translate-x-0 lg:shadow-none xl:w-96",
+            panelOpen ? "translate-x-0" : "translate-x-full",
+          )}
+        >
           <div className="flex border-b border-slate-200">
             {(["props", "layers"] as const).map((p) => (
               <button

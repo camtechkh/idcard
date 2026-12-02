@@ -51,13 +51,13 @@ export function EmployeeForm({
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <div className="space-y-4">
         <Card className="p-4">
-          <ImageUpload name="photoUrl" folder="photos" defaultValue={initial.photoUrl} label={t("form.photo")} />
-          <p className="mt-2 text-center text-xs text-slate-500">{t("common.maxSize")}</p>
+          <ImageUpload className="mx-auto max-w-56" name="photoUrl" folder="photos" defaultValue={initial.photoUrl} label={t("form.photo")} />
+          <p className="mt-2 text-center text-sm text-slate-500">{t("common.maxSize")}</p>
         </Card>
         {initial.id && verifyUrl && (
           <Card className="space-y-2 p-4 text-sm">
             <div className="font-semibold">{t("form.qr")}</div>
-            <a href={verifyUrl} target="_blank" className="block break-all text-xs text-brand hover:underline">
+            <a href={verifyUrl} target="_blank" className="block break-all text-sm text-brand hover:underline">
               {verifyUrl}
             </a>
             <Button
