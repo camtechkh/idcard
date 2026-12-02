@@ -7,7 +7,7 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
-  const icon = s.faviconUrl || s.logoUrl || "/favicon.ico";
+  const icon = s.faviconUrl || s.logoUrl || "/icon.png";
   return {
     title: { default: s.appName, template: `%s · ${s.appName}` },
     description: "Employee ID card designer · រចនា និងបង្កើតកាតសម្គាល់បុគ្គលិក",

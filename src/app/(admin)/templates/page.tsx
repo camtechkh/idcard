@@ -6,6 +6,9 @@ import { Badge, Button, Card, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
 import { NewTemplateDialog } from "./new-template-dialog";
 import { TemplateActions } from "./template-actions";
+import { AutoThumbLoader } from "./auto-thumb-loader";
+import { getCompanyInfo } from "@/lib/settings";
+import type { CardDesign } from "@/lib/card/types";
 
 export default async function TemplatesPage() {
   const { t } = await getT();
@@ -13,6 +16,13 @@ export default async function TemplatesPage() {
     orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
     select: { id: true, name: true, widthMm: true, heightMm: true, thumbnail: true, isDefault: true, updatedAt: true, _count: { select: { cards: true } } },
   });
+  // Designs are only needed for templates that still lack a preview image.
+  const missing = templates.filter((x) => !x.thumbnail).map((x) => x.id);
+  const [designs, company] = await Promise.all([
+    missing.length ? prisma.cardTemplate.findMany({ where: { id: { in: missing } }, select: { id: true, design: true } }) : [],
+    getCompanyInfo(),
+  ]);
+  const designById = new Map(designs.map((d) => [d.id, d.design as unknown as CardDesign]));
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -44,6 +54,8 @@ export default async function TemplatesPage() {
                 {tp.thumbnail ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={tp.thumbnail} alt="" className="max-h-full max-w-full rounded-md shadow-lg transition group-hover:scale-[1.03]" />
+                ) : designById.get(tp.id) ? (
+                  <AutoThumbLoader id={tp.id} design={designById.get(tp.id)!} company={company} landscape={tp.widthMm >= tp.heightMm} />
                 ) : (
                   <div
                     className="rounded-md bg-white shadow-lg"

@@ -130,3 +130,12 @@ export async function installAllPresets() {
   revalidatePath("/templates");
   return n;
 }
+
+/** Store a preview image generated in the browser (templates created in bulk have none yet). */
+export async function saveTemplateThumbnail(id: string, thumbnail: string) {
+  await requireAdmin();
+  if (!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(thumbnail) || thumbnail.length > 400_000) {
+    throw new Error("Invalid thumbnail");
+  }
+  await prisma.cardTemplate.updateMany({ where: { id, thumbnail: null }, data: { thumbnail } });
+}
