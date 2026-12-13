@@ -15,6 +15,34 @@ export async function POST(req: Request) {
   const password = body.password ?? "";
   if (!EMAIL_RE.test(email) || !password || password.length > 200) return fail("invalid");
 
+  // ── Account recovery ──────────────────────────────────────────────
+  // Set RESET_ADMIN_EMAIL + RESET_ADMIN_PASSWORD in Vercel and redeploy, then
+  // sign in with exactly those: the owner account gets that email and password,
+  // the lock is cleared and every old session is signed out. Only someone with
+  // access to the Vercel project can do this. Remove both variables afterwards.
+  const rEmail = process.env.RESET_ADMIN_EMAIL?.trim().toLowerCase();
+  const rPass = process.env.RESET_ADMIN_PASSWORD ?? "";
+  if (rEmail && EMAIL_RE.test(rEmail) && rPass.length >= PASSWORD_MIN && email === rEmail && safeEqual(password, rPass)) {
+    const target =
+      (await prisma.user.findUnique({ where: { email } })) ??
+      (await prisma.user.findFirst({ where: { role: "owner" }, orderBy: { createdAt: "asc" } })) ??
+      (await prisma.user.findFirst({ orderBy: { createdAt: "asc" } }));
+    const data = {
+      email,
+      role: "owner",
+      passwordHash: await hashPassword(password),
+      failedLogins: 0,
+      lockedUntil: null,
+      lastLoginAt: new Date(),
+    };
+    const u = target
+      ? await prisma.user.update({ where: { id: target.id }, data: { ...data, sessionVersion: { increment: 1 } } })
+      : await prisma.user.create({ data: { ...data, name: "Admin" } });
+    const res = NextResponse.json({ ok: true, recovered: true });
+    res.cookies.set(SESSION_COOKIE, await createSessionValue(u.id, u.sessionVersion), sessionCookieOptions);
+    return res;
+  }
+
   let user = await prisma.user.findUnique({ where: { email } });
 
   if (!user) {

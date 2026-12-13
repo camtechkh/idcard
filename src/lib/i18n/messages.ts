@@ -398,6 +398,8 @@ export const km = {
   "exp.issueHint": "បង្ហាញលើក្រោយកាតម៉ូត «ពីរភាសា លម្អិត» — ទុកទទេ = ថ្ងៃនេះ",
   "p.src.stamp": "ត្រា (ការកំណត់)",
   "des.tool.stamp": "ត្រា",
+  "acc.resetActive": "ការ Reset គណនីនៅបើក (RESET_ADMIN_EMAIL)",
+  "acc.resetActiveHint": "សូមលុប RESET_ADMIN_EMAIL និង RESET_ADMIN_PASSWORD ចេញពី Vercel → Settings → Environment Variables ហើយ Redeploy ដើម្បីបិទការ Reset នេះ។",
 } as const;
 
 export type MessageKey = keyof typeof km;
@@ -801,6 +803,8 @@ export const en: Record<MessageKey, string> = {
   "exp.issueHint": "Shown on the back of “Bilingual detailed” cards — empty = today",
   "p.src.stamp": "Stamp (Settings)",
   "des.tool.stamp": "Stamp",
+  "acc.resetActive": "Account reset is switched on (RESET_ADMIN_EMAIL)",
+  "acc.resetActiveHint": "Remove RESET_ADMIN_EMAIL and RESET_ADMIN_PASSWORD in Vercel → Settings → Environment Variables, then redeploy, to switch it off.",
 };
 
 export type Lang = "km" | "en";

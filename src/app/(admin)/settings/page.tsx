@@ -20,6 +20,12 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader title={t("set.title")} subtitle={t("set.subtitle")} />
+      {process.env.RESET_ADMIN_EMAIL && (
+        <div className="rounded-[var(--r-card)] border border-amber-300 bg-amber-50 p-4 text-amber-900">
+          <div className="font-semibold">⚠️ {t("acc.resetActive")}</div>
+          <p className="mt-1 text-sm">{t("acc.resetActiveHint")}</p>
+        </div>
+      )}
       <SettingsForm settings={settings} fieldOptions={PUBLIC_FIELD_OPTIONS.map((f) => f.key)} detectedUrl={detectedUrl} />
       <AccountSection
         me={{ id: me.id, email: me.email, name: me.name }}
